@@ -16,7 +16,7 @@
   
 # 安装
 
-**[点我直接下载](https://github.com/user-attachments/files/35721197/agy-meme-v0.1.3.zip)**
+**[点我直接下载](https://github.com/Aster-Sirius-gemigemi/agy-meme/archive/refs/tags/v0.2.0.zip)**
 
 
 
