@@ -71,3 +71,9 @@ Windows 双击 `uninstall.bat`，macOS 或 Linux 运行 `sh uninstall.sh`。升�
 - **哈基米（Gemini）人设原案**：**zipzippipe**
 
 本项目代码100%AI，0%人类。
+
+## Linux 桌面底栏与缩图
+
+先安装图库。完全退出 Antigravity 后运行 `sh install-desktop.sh`，卸载用 `sh uninstall-desktop.sh`。系统目录需要写权限时，在同一目录用 `sudo sh install-desktop.sh` 或 `sudo sh uninstall-desktop.sh`。可通过 `--target /path/to/installation`、`--target /path/to/app.asar` 或环境变量 `AGY_APP_ASAR` 覆盖自动探测。只读 AppImage 请先用 `--appimage-extract` 解压，再指定解压后的安装目录。
+
+安装状态记录在插件数据目录的 `desktop-state.json`，sudo 安装会使用原用户身份写入。MCP 启动时会异步执行自动回补检查（信息仅发往 stderr，不干扰通信）：若客户端升级覆盖了补丁且前端组件仍兼容，Linux 用户目录及未锁定环境会自动静默回补（下次重启生效）；Windows 客户端运行中锁定应用包时，会自动拉起一次性无窗口等待进程，在客户端退出后立即自动回补并自行退出；Linux 系统目录无写权限时记录提示，需重新运行一次 `sudo sh install-desktop.sh`。卸载脚本会清除状态，卸载后绝不自动复活。

@@ -77,7 +77,17 @@ def dispatch(req):
         except Exception as e: return {"isError":True,"content":[{"type":"text","text":str(e)}]}
     raise KeyError(method)
 
+def check_desktop_status():
+    try:
+        from desktop import auto_repatch
+        auto_repatch()
+    except Exception as error:
+        print("agy-meme：桌面状态检查失败："+str(error), file=sys.stderr)
+
+
 if __name__=="__main__":
+    from threading import Thread
+    Thread(target=check_desktop_status, daemon=True).start()
     for line in sys.stdin:
         req={}
         try:

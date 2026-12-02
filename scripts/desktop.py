@@ -1,13 +1,18 @@
 """Install the desktop sticker UI only when the client exposes the required components."""
+import argparse
 import contextlib
 import hashlib
 import json
 import mmap
 import os
 import re
+import shutil
+import stat
 import struct
+import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 import zlib
 from pathlib import Path
@@ -25,7 +30,21 @@ FEATURES = {
 }
 
 def verify_ui(resource_dir):
-    binary = resource_dir/"bin/language_server.exe"
+    folder = resource_dir / "bin"
+    candidates = [folder / "language_server.exe", folder / "language_server"]
+    candidates.extend(sorted(folder.glob("language_server*")))
+    missing = list(FEATURES)
+    for binary in dict.fromkeys(candidates):
+        if binary.is_file() and binary.stat().st_size:
+            absent = scan_ui(binary)
+            if not absent:
+                return
+            if len(absent) < len(missing):
+                missing = absent
+    raise ValueError("找不到兼容的前端组件："+"、".join(missing))
+
+
+def scan_ui(binary):
     missing = list(FEATURES)
     with binary.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
         for hit in re.finditer(rb"PK\x03\x04", data):
@@ -45,10 +64,10 @@ def verify_ui(resource_dir):
                 continue
             absent = [name for name, tokens in FEATURES.items() if not all(t in ui for t in tokens)]
             if not absent:
-                return
+                return []
             if len(absent)<len(missing):
                 missing = absent
-    raise ValueError("找不到兼容的前端组件："+"、".join(missing))
+    return missing
 
 def managed_preload(old, installing):
     owned = base.begin in old or base.end in old
@@ -149,6 +168,15 @@ def change(archive, action):
 
 @contextlib.contextmanager
 def install_lock(target):
+    if os.name == "posix":
+        import fcntl
+        directory = os.open(str(target.parent), os.O_RDONLY)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(directory)
+        return
     import msvcrt
     key=hashlib.sha256(str(target.resolve()).casefold().encode()).hexdigest()[:16]
     with (Path(tempfile.gettempdir())/("agy-meme-"+key+".lock")).open("a+b") as lock:
@@ -160,15 +188,244 @@ def install_lock(target):
             lock.seek(0)
             msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
 
-def run(action):
-    target=Path(os.environ["LOCALAPPDATA"])/"Programs/antigravity/resources/app.asar"
+def sudo_account():
+    if os.name == "posix" and os.geteuid() == 0 and os.environ.get("SUDO_USER"):
+        import pwd
+        return pwd.getpwnam(os.environ["SUDO_USER"])
+    return None
+
+
+def user_home():
+    account = sudo_account()
+    return Path(account.pw_dir) if account else Path.home()
+
+
+def find_target(override=None):
+    requested = override or os.environ.get("AGY_APP_ASAR")
+    if requested:
+        path = Path(requested).expanduser()
+        candidates = [path / "resources/app.asar", path / "app.asar"] if path.is_dir() else [path]
+    elif sys.platform == "win32":
+        candidates = [Path(os.environ["LOCALAPPDATA"]) / "Programs/antigravity/resources/app.asar"]
+    else:
+        candidates = []
+        exe = shutil.which("antigravity")
+        if exe:
+            parent = Path(exe).resolve().parent
+            candidates.extend([parent / "resources/app.asar", parent.parent / "resources/app.asar"])
+        candidates.extend(Path(d) / "resources/app.asar" for d in
+                          ("/usr/share/antigravity", "/opt/antigravity", "/opt/Antigravity",
+                           user_home() / ".local/share/antigravity"))
+    for candidate in candidates:
+        if candidate.name == "app.asar" and candidate.is_file():
+            return candidate.resolve()
+    raise FileNotFoundError("未找到 app.asar，请用 --target 指定安装根目录或 app.asar")
+
+
+@contextlib.contextmanager
+def state_user():
+    # Perform user-directory I/O with the caller's own permissions, even under sudo.
+    account = sudo_account()
+    if not account or not account.pw_uid:
+        yield
+        return
+    gid = os.getegid()
+    groups = os.getgroups()
+    try:
+        os.initgroups(account.pw_name, account.pw_gid)
+        os.setegid(account.pw_gid)
+        os.seteuid(account.pw_uid)
+        yield
+    finally:
+        os.seteuid(0)
+        os.setegid(gid)
+        os.setgroups(groups)
+
+
+def state_path():
+    return Path(os.environ.get("PLUGIN_DATA") or user_home() / ".gemini/config/agy-meme-data").resolve() / "desktop-state.json"
+
+
+def record(action, target):
+    state = state_path()
+    if action == "uninstall":
+        with state_user():
+            state.unlink(missing_ok=True)
+        return
+    write_state(state, {"enabled": True, "target": str(target)})
+
+
+def write_state(state, settings):
+    with state_user():
+        data = json.dumps(settings, ensure_ascii=False).encode("utf-8")
+        if state.exists() and state.read_bytes() == data:
+            return
+        state.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=state.parent, delete=False) as f:
+            tmp = Path(f.name)
+        try:
+            tmp.write_bytes(data)
+            os.replace(tmp, state)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def load_state():
+    # The MCP environment may set PLUGIN_DATA even when the installer ran from a shell.
+    states = [state_path(), user_home() / ".gemini/config/agy-meme-data/desktop-state.json"]
+    for state in dict.fromkeys(states):
+        if state.is_file():
+            return state, json.loads(state.read_text("utf-8"))
+    return None, None
+
+
+def has_patch(target):
+    with target.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        return data.find(base.begin) >= 0 and data.find(b"// AGY_MEME_COLLECTION_READER_V1") >= 0
+
+
+def is_readonly_mount(target):
+    return os.name == "posix" and (
+        any(part.startswith(".mount_") for part in target.parts)
+        or bool(os.statvfs(target.parent).f_flag & os.ST_RDONLY)
+    )
+
+
+def try_watch_lock(target):
+    key = hashlib.sha256(str(target.resolve()).casefold().encode()).hexdigest()[:16]
+    lock_file = (Path(tempfile.gettempdir()) / ("agy-meme-watch-" + key + ".lock")).open("a+b")
+    try:
+        if os.name == "posix":
+            import fcntl
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            import msvcrt
+            lock_file.seek(0)
+            msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        lock_file.close()
+        return None
+    return lock_file
+
+
+def spawn_watch_repatch(target):
+    cmd = [sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()), "watch-repatch", "--target", str(target)]
+    kwargs = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    if sys.platform == "win32":
+        kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    else:
+        kwargs["start_new_session"] = True
+    subprocess.Popen(cmd, **kwargs)
+
+
+def watch_repatch(override=None, interval=5.0, timeout=21600.0):
+    target = find_target(override)
+    lock_file = try_watch_lock(target)
+    if lock_file is None:
+        return "already_watching"
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            _, settings = load_state()
+            if not settings or settings.get("enabled") is not True:
+                return "disabled"
+            if not target.is_file():
+                return "missing"
+            if has_patch(target):
+                return "ok"
+            try:
+                run("install", str(target), quiet=True)
+                return "repatched"
+            except PermissionError:
+                if time.monotonic() >= deadline:
+                    return "timeout"
+                time.sleep(interval)
+            except (OSError, ValueError, KeyError, struct.error, zlib.error):
+                return "failed"
+    finally:
+        if os.name != "posix":
+            try:
+                import msvcrt
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+            except OSError:
+                pass
+        lock_file.close()
+
+
+def auto_repatch(spawn_watcher=True):
+    state, settings = load_state()
+    if not settings or settings.get("enabled") is not True:
+        return "disabled"
+    target = Path(settings["target"])
+    if not target.is_file():
+        return "missing"
+    if has_patch(target):
+        if settings.get("needs_sudo"):
+            cleaned = {k: v for k, v in settings.items() if k != "needs_sudo"}
+            write_state(state, cleaned)
+        return "ok"
+    if is_readonly_mount(target):
+        print("agy-meme：桌面补丁缺失，目标位于只读挂载。", file=sys.stderr)
+        return "readonly"
+    verify_ui(target.parent)
+    if sys.platform.startswith("linux") and not os.access(target.parent, os.W_OK):
+        with install_lock(target):
+            if not state.exists() or json.loads(state.read_text("utf-8")) != settings:
+                return "changed"
+            write_state(state, dict(settings, needs_sudo=True))
+        print("agy-meme：桌面补丁缺失。请运行 sudo sh install-desktop.sh。", file=sys.stderr)
+        return "needs_sudo"
+    try:
+        run("install", str(target), quiet=True)
+        print("agy-meme：检测到客户端已更新，已自动回补桌面底栏，下次重启客户端生效。", file=sys.stderr)
+        return "repatched"
+    except PermissionError:
+        if sys.platform.startswith("linux"):
+            with install_lock(target):
+                if state.exists() and json.loads(state.read_text("utf-8")) == settings:
+                    write_state(state, dict(settings, needs_sudo=True))
+            print("agy-meme：桌面补丁缺失。请运行 sudo sh install-desktop.sh。", file=sys.stderr)
+            return "needs_sudo"
+        if spawn_watcher:
+            spawn_watch_repatch(target)
+            print("agy-meme：检测到客户端已更新，将在退出客户端后自动回补桌面底栏。", file=sys.stderr)
+            return "watching"
+        print("agy-meme：桌面补丁缺失。请退出客户端后运行桌面安装脚本。", file=sys.stderr)
+        return "locked"
+
+
+def check_status():
+    state, settings = load_state()
+    if not settings or settings.get("enabled") is not True:
+        return
+    target = Path(settings["target"])
+    if has_patch(target):
+        return
+    verify_ui(target.parent)
+    hint = "请退出客户端后运行桌面安装脚本。"
+    if sys.platform.startswith("linux") and not os.access(target.parent, os.W_OK):
+        with install_lock(target):
+            if not state.exists() or json.loads(state.read_text("utf-8")) != settings:
+                return
+            write_state(state, dict(settings, needs_sudo=True))
+        hint = "请运行 sudo sh install-desktop.sh。"
+    print("agy-meme：桌面补丁缺失。"+hint, file=sys.stderr)
+
+
+def run(action, override=None, quiet=False):
+    target = find_target(override)
+    if is_readonly_mount(target):
+        raise ValueError("目标位于只读挂载。请使用 deb/rpm/AUR 包，或 --appimage-extract 后通过 --target 指定解压目录。")
     with install_lock(target):
         if action=="install":
             verify_ui(target.parent)
         before=target.read_bytes()
         after=change(before,action)
         if before==after:
-            print("已是目标状态，本次未写入应用包。")
+            record(action, target)
+            if not quiet:
+                print("已是目标状态，本次未写入应用包。")
             return
         with tempfile.NamedTemporaryFile(dir=target.parent,delete=False) as f:
             temp=Path(f.name)
@@ -176,15 +433,35 @@ def run(action):
             temp.write_bytes(after)
             if temp.read_bytes()!=after or change(after,action)!=after or target.read_bytes()!=before:
                 raise ValueError("校验失败或客户端正在更新，请稍后重试")
+            if os.name == "posix":
+                original = target.stat()
+                if os.geteuid() == 0:
+                    os.chown(temp, original.st_uid, original.st_gid)
+                os.chmod(temp, stat.S_IMODE(original.st_mode))
             os.replace(temp,target)
         finally:
             temp.unlink(missing_ok=True)
-        print("已完成。打开 Antigravity 即可生效。")
+        record(action, target)
+        if not quiet:
+            print("已完成。打开 Antigravity 即可生效。")
 
 if __name__=="__main__":
     try:
-        run(sys.argv[1])
+        parser = argparse.ArgumentParser()
+        parser.add_argument("action", choices=("install", "uninstall", "check-status", "auto-repatch", "watch-repatch"))
+        parser.add_argument("--target")
+        args = parser.parse_args()
+        if args.action == "check-status":
+            check_status()
+        elif args.action == "auto-repatch":
+            auto_repatch()
+        elif args.action == "watch-repatch":
+            watch_repatch(args.target)
+        else:
+            run(args.action, args.target)
     except PermissionError as error:
+        if sys.platform.startswith("linux"):
+            sys.exit("系统安装目录权限不足，请使用 sudo sh " + args.action + "-desktop.sh 并保留原 --target 参数。 " + str(error))
         sys.exit("请完全退出 Antigravity 并确认安装目录可写后重试。 "+str(error))
     except (OSError,ValueError,KeyError,struct.error,zlib.error) as error:
         sys.exit("桌面适配未写入："+str(error))
