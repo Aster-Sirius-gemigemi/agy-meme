@@ -39,10 +39,16 @@
  
 # 对话框底栏（*推荐*）
 
-安装图库后，完全退出 Antigravity 2.34.0，双击 install-desktop.bat，再打开应用。包含 🐱 底栏、个人图库同步、用户气泡暗号渲染和 136 像素 AI 贴图样式。已有同版底栏可以沿用。卸载底栏时完全退出应用并运行 uninstall-desktop.bat。其他版本和平台仅安装图库。已有桌面底栏补丁的用户仍可用附件旁的选择器发送内置表情。独立插件提供图库侧栏和 AI 工具。仅安装图库时，用户气泡里的暗号按客户端默认方式显示。侧栏需要支持 MCP Apps 的桌面版本（2.34.0 起）。
+v0.2.0 起提供**两种**桌面底栏启用方式（包含 🐱 底栏、个人图库同步、用户气泡暗号渲染和 136 像素 AI 贴图样式，已内置防重复检测，可安全共存）：
 
+### 方式一：Sidecar + CDP 动态挂载（推荐 · 全平台且客户端更新无需重装）
+- 支持 **Windows / macOS / Linux**，**完全不修改 `app.asar`**。
+- 只要 Antigravity 启动时开启了本地调试端口（如快捷方式加上 `--remote-debugging-port=9222`，与 `agy-capsule` 通用），装好 `agy-meme` 插件后内置的 `sidecars/agy_meme` 边车就会自动挂载 🐱 底栏、同步个人收藏库并开启 136px 缩图样式。
+- 客户端升级后只需用你平时带调试参数的快捷方式重开一次，底栏即自动恢复，再也不用手动画补丁。
 
-## 以后客户端升级后，如果猫头消失，完全退出 Antigravity → 双击同一份 install-desktop.bat → 重新打开即可。安装器会检查底栏、草稿编辑器、用户气泡和 AI 图片卡片。只要这些组件仍兼容，就可以继续用这份 ZIP；检测失败时会指出原因，并保留原应用包。
+### 方式二：客户端离线补丁（兜底 · 适合不开调试端口的用户）
+- 安装图库后，完全退出 Antigravity，Windows 双击 `install-desktop.bat`，Linux 运行 `sh install-desktop.sh`（系统目录加 `sudo`），再打开应用。卸载时完全退出应用并运行 `uninstall-desktop.bat` / `uninstall-desktop.sh`。
+- 若客户端升级覆盖了离线补丁，完全退出 Antigravity 重新运行一次桌面安装脚本即可（Linux 用户家目录内的可写安装支持自动回补）。
 
 <img width="610" height="478" alt="J1DUbV3wEo" src="https://github.com/user-attachments/assets/27a90b25-ef2d-470d-84f0-7a88c31822ef" />
 
@@ -76,4 +82,4 @@ Windows 双击 `uninstall.bat`，macOS 或 Linux 运行 `sh uninstall.sh`。升�
 
 先安装图库。完全退出 Antigravity 后运行 `sh install-desktop.sh`，卸载用 `sh uninstall-desktop.sh`。系统目录需要写权限时，在同一目录用 `sudo sh install-desktop.sh` 或 `sudo sh uninstall-desktop.sh`。可通过 `--target /path/to/installation`、`--target /path/to/app.asar` 或环境变量 `AGY_APP_ASAR` 覆盖自动探测。只读 AppImage 请先用 `--appimage-extract` 解压，再指定解压后的安装目录。
 
-安装状态记录在插件数据目录的 `desktop-state.json`，sudo 安装会使用原用户身份写入。MCP 启动时会异步执行自动回补检查（信息仅发往 stderr，不干扰通信）：若客户端升级覆盖了补丁且前端组件仍兼容，Linux 用户目录及未锁定环境会自动静默回补（下次重启生效）；Windows 客户端运行中锁定应用包时，会自动拉起一次性无窗口等待进程，在客户端退出后立即自动回补并自行退出；Linux 系统目录无写权限时记录提示，需重新运行一次 `sudo sh install-desktop.sh`。卸载脚本会清除状态，卸载后绝不自动复活。
+安装状态保存在插件数据目录的 `desktop-state.json`。卸载脚本会清除该状态。对于已启用桌面补丁的用户，MCP 启动时会异步检查补丁，提示写入 stderr。Windows 用户收到补丁缺失提示后，请完全退出 Antigravity，再运行 `install-desktop.bat`。Linux 用户家目录内的可写安装仍支持兼容性检查和自动回补，重启客户端后生效。Linux 系统目录需要手动运行 `install-desktop.sh`，需要管理员权限时使用 `sudo sh install-desktop.sh`。

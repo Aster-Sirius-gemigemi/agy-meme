@@ -123,61 +123,49 @@ class DesktopTests(unittest.TestCase):
         self.run_action("install")
         self.target.write_bytes(self.original)
         out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            result = desktop.auto_repatch(spawn_watcher=False)
+        with mock.patch.object(sys, "platform", "linux"), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            result = desktop.auto_repatch()
         self.assertEqual(result, "repatched")
         self.assertEqual(out.getvalue(), "")
         self.assertIn("自动回补", err.getvalue())
         self.assertIn(desktop.base.begin, self.target.read_bytes())
         self.run_action("uninstall")
-        self.assertEqual(desktop.auto_repatch(spawn_watcher=False), "disabled")
+        self.assertEqual(desktop.auto_repatch(), "disabled")
         self.assertEqual(self.target.read_bytes(), self.original)
 
-    def test_auto_repatch_windows_locked_spawns_watcher(self):
+    def test_manual_repair_notice(self):
         self.run_action("install")
         self.target.write_bytes(self.original)
-        with mock.patch.object(sys, "platform", "win32"), \
-             mock.patch.object(desktop, "run", side_effect=PermissionError("locked")), \
-             mock.patch.object(desktop, "spawn_watch_repatch") as spawner, \
-             contextlib.redirect_stderr(io.StringIO()) as err:
-            result = desktop.auto_repatch(spawn_watcher=True)
-        self.assertEqual(result, "watching")
-        spawner.assert_called_once_with(self.target.resolve())
-        self.assertIn("退出客户端后自动回补", err.getvalue())
-
-    def test_watch_repatch_recovers_after_unlock(self):
-        self.run_action("install")
-        self.target.write_bytes(self.original)
-        real_run = desktop.run
-        calls = {"n": 0}
-        def flaky_run(*args, **kwargs):
-            calls["n"] += 1
-            if calls["n"] == 1:
-                raise PermissionError("busy")
-            return real_run(*args, **kwargs)
-        with mock.patch.object(desktop, "run", side_effect=flaky_run):
-            result = desktop.watch_repatch(str(self.target), interval=0.01, timeout=2.0)
-        self.assertEqual(result, "repatched")
-        self.assertEqual(calls["n"], 2)
-        self.assertIn(desktop.base.begin, self.target.read_bytes())
+        for platform, script in (("win32", "install-desktop.bat"), ("linux", "install-desktop.sh")):
+            with self.subTest(platform=platform), mock.patch.object(sys, "platform", platform), mock.patch.object(
+                desktop, "user_home", return_value=self.home / "other"
+            ), mock.patch.object(desktop, "run") as install, contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(desktop.auto_repatch(), "manual")
+                self.assertIn(script, err.getvalue())
+                install.assert_not_called()
+                self.assertEqual(self.target.read_bytes(), self.original)
 
     def test_mcp_protocol(self):
         self.run_action("install")
         self.target.write_bytes(self.original)
         proc=subprocess.Popen([sys.executable,"-B","-X","utf8",str(SCRIPTS/"server.py")],
-                              stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                              stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                              env=dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home)))
         try:
             proc.stdin.write(b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
             proc.stdin.flush()
             import concurrent.futures
             with concurrent.futures.ThreadPoolExecutor() as pool:
                 try:
-                    self.assertIn("自动回补",pool.submit(proc.stderr.readline).result(timeout=8).decode("utf8"))
+                    self.assertIn("自动回补" if sys.platform.startswith("linux") else "完全退出",pool.submit(proc.stderr.readline).result(timeout=8).decode("utf8"))
                 finally:
                     proc.stdin.close()
             self.assertEqual(proc.wait(8),0)
             self.assertEqual([json.loads(x) for x in proc.stdout.readlines()],[{"jsonrpc":"2.0","id":1,"result":{}}])
-            self.assertIn(desktop.base.begin, self.target.read_bytes())
+            if sys.platform.startswith("linux"):
+                self.assertIn(desktop.base.begin, self.target.read_bytes())
+            else:
+                self.assertEqual(self.target.read_bytes(), self.original)
         finally:
             proc.kill();proc.wait()
             proc.stdout.close();proc.stderr.close()

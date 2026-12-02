@@ -9,10 +9,8 @@ import re
 import shutil
 import stat
 import struct
-import subprocess
 import sys
 import tempfile
-import time
 import zipfile
 import zlib
 from pathlib import Path
@@ -291,69 +289,7 @@ def is_readonly_mount(target):
     )
 
 
-def try_watch_lock(target):
-    key = hashlib.sha256(str(target.resolve()).casefold().encode()).hexdigest()[:16]
-    lock_file = (Path(tempfile.gettempdir()) / ("agy-meme-watch-" + key + ".lock")).open("a+b")
-    try:
-        if os.name == "posix":
-            import fcntl
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        else:
-            import msvcrt
-            lock_file.seek(0)
-            msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
-    except OSError:
-        lock_file.close()
-        return None
-    return lock_file
-
-
-def spawn_watch_repatch(target):
-    cmd = [sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()), "watch-repatch", "--target", str(target)]
-    kwargs = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
-    if sys.platform == "win32":
-        kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-    else:
-        kwargs["start_new_session"] = True
-    subprocess.Popen(cmd, **kwargs)
-
-
-def watch_repatch(override=None, interval=5.0, timeout=21600.0):
-    target = find_target(override)
-    lock_file = try_watch_lock(target)
-    if lock_file is None:
-        return "already_watching"
-    deadline = time.monotonic() + timeout
-    try:
-        while True:
-            _, settings = load_state()
-            if not settings or settings.get("enabled") is not True:
-                return "disabled"
-            if not target.is_file():
-                return "missing"
-            if has_patch(target):
-                return "ok"
-            try:
-                run("install", str(target), quiet=True)
-                return "repatched"
-            except PermissionError:
-                if time.monotonic() >= deadline:
-                    return "timeout"
-                time.sleep(interval)
-            except (OSError, ValueError, KeyError, struct.error, zlib.error):
-                return "failed"
-    finally:
-        if os.name != "posix":
-            try:
-                import msvcrt
-                lock_file.seek(0)
-                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
-            except OSError:
-                pass
-        lock_file.close()
-
-
-def auto_repatch(spawn_watcher=True):
+def auto_repatch():
     state, settings = load_state()
     if not settings or settings.get("enabled") is not True:
         return "disabled"
@@ -368,31 +304,20 @@ def auto_repatch(spawn_watcher=True):
     if is_readonly_mount(target):
         print("agy-meme：桌面补丁缺失，目标位于只读挂载。", file=sys.stderr)
         return "readonly"
-    verify_ui(target.parent)
-    if sys.platform.startswith("linux") and not os.access(target.parent, os.W_OK):
-        with install_lock(target):
-            if not state.exists() or json.loads(state.read_text("utf-8")) != settings:
-                return "changed"
-            write_state(state, dict(settings, needs_sudo=True))
-        print("agy-meme：桌面补丁缺失。请运行 sudo sh install-desktop.sh。", file=sys.stderr)
-        return "needs_sudo"
+    if not sys.platform.startswith("linux"):
+        script = "install-desktop.bat" if sys.platform == "win32" else "桌面安装脚本"
+        print("agy-meme：桌面补丁缺失。请完全退出 Antigravity 后运行 " + script + "。", file=sys.stderr)
+        return "manual"
+    if user_home().resolve() not in target.resolve().parents or not os.access(target.parent, os.W_OK):
+        print("agy-meme：桌面补丁缺失。请手动运行 install-desktop.sh，系统目录需要 sudo。", file=sys.stderr)
+        return "manual"
     try:
         run("install", str(target), quiet=True)
-        print("agy-meme：检测到客户端已更新，已自动回补桌面底栏，下次重启客户端生效。", file=sys.stderr)
-        return "repatched"
     except PermissionError:
-        if sys.platform.startswith("linux"):
-            with install_lock(target):
-                if state.exists() and json.loads(state.read_text("utf-8")) == settings:
-                    write_state(state, dict(settings, needs_sudo=True))
-            print("agy-meme：桌面补丁缺失。请运行 sudo sh install-desktop.sh。", file=sys.stderr)
-            return "needs_sudo"
-        if spawn_watcher:
-            spawn_watch_repatch(target)
-            print("agy-meme：检测到客户端已更新，将在退出客户端后自动回补桌面底栏。", file=sys.stderr)
-            return "watching"
-        print("agy-meme：桌面补丁缺失。请退出客户端后运行桌面安装脚本。", file=sys.stderr)
-        return "locked"
+        print("agy-meme：安装目录权限不足。请检查权限后手动运行 install-desktop.sh。", file=sys.stderr)
+        return "manual"
+    print("agy-meme：检测到客户端已更新，已自动回补桌面底栏，下次重启客户端生效。", file=sys.stderr)
+    return "repatched"
 
 
 def check_status():
@@ -448,15 +373,13 @@ def run(action, override=None, quiet=False):
 if __name__=="__main__":
     try:
         parser = argparse.ArgumentParser()
-        parser.add_argument("action", choices=("install", "uninstall", "check-status", "auto-repatch", "watch-repatch"))
+        parser.add_argument("action", choices=("install", "uninstall", "check-status", "auto-repatch"))
         parser.add_argument("--target")
         args = parser.parse_args()
         if args.action == "check-status":
             check_status()
         elif args.action == "auto-repatch":
             auto_repatch()
-        elif args.action == "watch-repatch":
-            watch_repatch(args.target)
         else:
             run(args.action, args.target)
     except PermissionError as error:

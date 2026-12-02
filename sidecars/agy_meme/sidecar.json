@@ -1,0 +1,10 @@
+{
+  "command": "node",
+  "args": [
+    "server.mjs"
+  ],
+  "description": "Runtime CDP injector for agy-meme composer sticker picker, personal collection sync, and 136px AI sticker styles.",
+  "display_name": "agy-meme",
+  "has_web_ui": false,
+  "restart_policy": "always"
+}
