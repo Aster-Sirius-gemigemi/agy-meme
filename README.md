@@ -26,9 +26,6 @@
 <img width="1920" height="1080" alt="agy-meme-v1-cover-16x9" src="https://github.com/user-attachments/assets/65b8a8f2-9eca-4238-bde8-5daef7c2515e" />
 
 
-<br />
-
-<img width="592" height="193" alt="Antigravity_YDEZelS5k4" src="https://github.com/user-attachments/assets/6b96868b-6662-4ac0-ab5a-5f3338ebaf10" />
 
 </div>
 
