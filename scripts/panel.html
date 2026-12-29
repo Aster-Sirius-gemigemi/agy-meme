@@ -636,7 +636,7 @@ byId('fontFile').onchange=handle(async e=>{
   statusBox.textContent='已导入并启用字体：'+(s.custom_font||f.name).replace(/\.[^.]+$/,'');
 });
 handle(async()=>{
-  await request('ui/initialize',{appInfo:{name:'agy-meme',version:'0.3.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
+  await request('ui/initialize',{appInfo:{name:'agy-meme',version:'1.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
   parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');
   await Promise.all([refresh(),loadSettings()]);
   runUpdateCheck(false).catch(()=>{});
