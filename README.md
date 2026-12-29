@@ -139,7 +139,8 @@
 - **导出 / 导入图包**：点 **「导出个人图包」** 生成 `.zip` 分享给朋友；接收方在图库点 **「导入图包」**（大于 8 MiB 时直接在聊天中提供 ZIP 路径由 AI 导入，单包最大 256 MiB / 2048 张），`agy-meme/1` 格式双向兼容可选 `layout` 排版配置。
 
 <div align="center">
-  <img width="351" height="389" alt="Collect Sticker" src="https://github.com/user-attachments/assets/b9f2380a-101f-4e23-931d-d7489ccc6dce" />
+  <img width="924" height="943" alt="image" src="https://github.com/user-attachments/assets/748be75a-efd6-4f95-baa1-0ac559679b30" />
+
 </div>
 
 ---
