@@ -3,13 +3,15 @@
   img[alt^="agy-meme · "],
   [data-carousel-media-src*="/agy-meme/assets/sticker/" i],
   [data-carousel-media-src*="/plugin_data/agy-meme/images/" i],
+  [data-carousel-media-src*="/plugin_data/agy-meme/generated/" i],
   [data-carousel-media-src*="/agy-meme-data/images/" i],
   img[src*="/agy-meme/assets/sticker/" i],
-  img[src*="/plugin_data/agy-meme/images/" i]
+  img[src*="/plugin_data/agy-meme/images/" i],
+  img[src*="/plugin_data/agy-meme/generated/" i]
 )) {
   display: inline-block !important;
   width: fit-content !important;
-  max-width: min(136px, 100%) !important;
+  max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;
   vertical-align: middle;
   background: transparent !important;
   & > .border {
@@ -23,10 +25,10 @@
   & > .border div:has(> img) { width: fit-content !important; }
   & > .border img {
     display: block;
-    width: auto !important;
+    width: var(--agy-meme-ai-size, 136px) !important;
     height: auto !important;
-    max-width: min(136px, 100%) !important;
-    max-height: 136px !important;
+    max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;
+    max-height: var(--agy-meme-ai-size, 136px) !important;
     object-fit: contain !important;
   }
   &:has(> .border img[alt^="agy-meme · "]) > .italic { display: none; }
