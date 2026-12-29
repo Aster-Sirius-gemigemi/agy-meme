@@ -104,7 +104,7 @@ class CaptionAndLibraryTests(unittest.TestCase):
                 "db.close();"
                 "console.log(JSON.stringify({names:rows.map(r=>r.name),len:Buffer.from(p.b).length}));"
             )
-            res = subprocess.run([node_bin, "-e", script, str(db_file)], capture_output=True, text=True, check=True)
+            res = subprocess.run([node_bin, "-e", script, str(db_file)], capture_output=True, text=True, encoding="utf-8", check=True)
             out = json.loads(res.stdout)
             self.assertEqual(out["names"], ["旧图", "新图"])
             self.assertLess(out["len"], 15 * 1024)
@@ -137,6 +137,7 @@ class CaptionAndLibraryTests(unittest.TestCase):
         server.invoke("collect_upload", {"name": "盲盒图", "image": b64, "category": "测试", "keywords": ""})
         r_blind = server.invoke("sticker", {"tag": "盲盒图"})
         self.assertIn("original", r_blind)
+        self.assertEqual(len(_reply_path(r_blind["reply"]).stem), 12)
 
         v1 = server.invoke("list_ui", {"version": v0})
         self.assertFalse(v1["unchanged"])

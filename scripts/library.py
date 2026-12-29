@@ -1514,7 +1514,7 @@ def lookup(db: sqlite3.Connection, name: str) -> dict:
         if not s:
             raise ValueError(f"未找到该表情：{name}")
         image = s["image"]
-        original = data_dir() / "images" / (hashlib.sha256(image).hexdigest() + "." + s["ext"])
+        original = data_dir() / "images" / (hashlib.sha256(image).hexdigest()[:12] + "." + s["ext"])
         atomic_write(original, image, immutable=True)
     return dict(
         name=name,
