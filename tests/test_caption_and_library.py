@@ -365,8 +365,9 @@ class CaptionAndLibraryTests(unittest.TestCase):
         )
         self.assertEqual(res["added"], 4)
         self.assertEqual(res["pack"], "我的测试包")
-        # Builtin collision "元气招手" should auto-prefix with pack name
-        self.assertTrue(res["names"][0].startswith("我的测试包_"))
+        # Every sliced sticker should consistently carry the pack prefix
+        for n in res["names"]:
+            self.assertTrue(n.startswith("我的测试包_"), f"Missing pack prefix: {n}")
 
         # Verify output is 256x256 RGBA, outer corner is transparent, inner highlight stays opaque
         info = server.invoke("get_sticker", {"name": res["names"][1]})

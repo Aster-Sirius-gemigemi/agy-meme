@@ -2312,9 +2312,10 @@ def slice_sticker_sheet(
             meta = meta_list[idx] if idx < len(meta_list) and isinstance(meta_list[idx], dict) else {}
             raw_name = str(meta.get("name") or f"表情{idx + 1:02d}").strip()
             raw_name = re.sub(r"[:\[\]\s\x00-\x1f]+", "_", raw_name).strip("_") or f"表情{idx + 1:02d}"
-            cand_name = raw_name[:40]
-            if cand_name in BUILTIN or cand_name in CLAUDE_BUILTIN or db.execute("SELECT 1 FROM stickers WHERE name=?", (cand_name,)).fetchone():
+            if prefix and not raw_name.startswith(prefix + "_"):
                 cand_name = f"{prefix}_{raw_name}"[:40]
+            else:
+                cand_name = raw_name[:40]
             base_cand = cand_name
             suffix_n = 2
             while cand_name in BUILTIN or cand_name in CLAUDE_BUILTIN or db.execute("SELECT 1 FROM stickers WHERE name=?", (cand_name,)).fetchone():
@@ -2323,6 +2324,8 @@ def slice_sticker_sheet(
 
             cat = str(meta.get("category") or "自定义").strip() or "自定义"
             kw = str(meta.get("keywords") or raw_name).strip()
+            if clean_pack and clean_pack not in kw:
+                kw = f"[{clean_pack}] {kw}"
             if save(db, cand_name, cat, kw, cell_bytes, pack=clean_pack):
                 added += 1
                 saved_names.append(cand_name)
