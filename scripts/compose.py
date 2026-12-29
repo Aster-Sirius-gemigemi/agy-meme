@@ -44,7 +44,7 @@ from library import (
     validate_save_name,
 )
 
-RENDERER_VERSION = "caption-v2"
+RENDERER_VERSION = "caption-v3"
 MAX_CAPTION_CHARS = 20
 SUPERSAMPLE = 3
 FULLBLEED_MAX_ASPECT = 2.2
@@ -906,8 +906,10 @@ def _render_text_patch(
     white_mask = Image.new("L", (canvas_w, canvas_h), 0)
     fill_mask = Image.new("L", (canvas_w, canvas_h), 0)
 
-    white_steps = sorted({max(1, int(round(sw_px * f))) for f in (0.35, 0.70, 1.0)})
-    outer_sw = sw_px + ow_px
+    bold_sw = max(1, int(round(fs_px * 0.042)))
+    eff_sw_px = max(bold_sw + 2 * SUPERSAMPLE, int(round(sw_px * 0.82)) + bold_sw)
+    white_steps = sorted({max(1, int(round(eff_sw_px * f))) for f in (0.45, 0.75, 1.0)})
+    outer_sw = eff_sw_px + ow_px
 
     for ch, font_obj, adv, rx, ry, char_angle in placements:
         patch_side = int(math.ceil(max(adv, fs_px * 1.45) + 2 * (outer_sw + 6 * SUPERSAMPLE)))
@@ -918,7 +920,9 @@ def _render_text_patch(
         anchor_y = pcy + baseline_off
 
         g_fill = Image.new("L", (patch_side, patch_side), 0)
-        ImageDraw.Draw(g_fill).text((pcx, anchor_y), ch, font=font_obj, fill=255, anchor="ms")
+        ImageDraw.Draw(g_fill).text(
+            (pcx, anchor_y), ch, font=font_obj, fill=255, anchor="ms", stroke_width=bold_sw, stroke_fill=255
+        )
 
         g_white = g_fill
         for step_sw in white_steps:
