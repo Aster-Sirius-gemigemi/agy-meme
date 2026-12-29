@@ -1,128 +1,1706 @@
+from __future__ import annotations
+
 import base64
+import colorsys
+import contextlib
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import sqlite3
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets/sticker"
-DATA = Path(os.getenv("PLUGIN_DATA") or Path.home()/".gemini/config/agy-meme-data").resolve()
-BASE = json.loads((ASSETS/"stickers_index.json").read_text("utf-8"))
-BUILTIN = {row["name"]: row for row in BASE}
-MAX_IMAGE = 8 * 1024 * 1024
-MAX_PACK = 64 * 1024 * 1024
 
-def connect():
-    DATA.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DATA/"collection.sqlite3", timeout=15)
+MAX_IMAGE = 16 * 1024 * 1024
+MAX_IMAGE_NO_PREVIEW = 8 * 1024 * 1024
+MAX_PACK = 256 * 1024 * 1024
+MAX_PACK_STICKERS = 2048
+MAX_PACK_MANIFEST = 8 * 1024 * 1024
+MAX_PACK_PREVIEW = 256 * 1024
+MAX_PREVIEW_BYTES = 15 * 1024
+GENERATED_MAX_FILES = 1500
+GENERATED_MAX_BYTES = 120 * 1024 * 1024
+
+VALID_SLOT_NAMES = (
+    "top",
+    "top-left",
+    "top-right",
+    "bottom",
+    "bottom-left",
+    "bottom-right",
+    "center",
+)
+VALID_CANVAS_MODES = ("cutout", "fullbleed")
+VALID_ALIGNS = ("left", "center", "right")
+
+TOKEN_BRACKET_RE = re.compile(r"^\[表情[:：]\s*(.+?)\s*\]$")
+NAME_RE = re.compile(r"[^:\[\]\s\x00-\x1f]{1,40}")
+_HEX_COLOR_RE = re.compile(r"^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+_KW_SPLIT_RE = re.compile(r"[、,，/|\s;；]+")
+
+_COLOR_PRESETS: dict[str, tuple[str, str]] = {
+    "red": ("#FF3B5C", "#5C0B1E"),
+    "orange": ("#FF7A1A", "#5E2300"),
+    "pink": ("#FF5CA8", "#5E0F3A"),
+    "purple": ("#8B4DFF", "#2D165E"),
+    "blue": ("#2D8CFF", "#0E2B5C"),
+    "green": ("#1FBD5E", "#0B4220"),
+    "gold": ("#F59E0B", "#593100"),
+    "yellow": ("#F5A623", "#593400"),
+    "cyan": ("#0EA5B7", "#073E47"),
+    "teal": ("#14B8A6", "#08423B"),
+    "indigo": ("#5B5BFF", "#1C1866"),
+    "dark": ("#2B2338", "#0E0A14"),
+}
+
+SLOT_PRESETS: dict[str, dict[str, dict]] = {
+    "cutout": {
+        "top": {
+            "x": 160,
+            "y": 50,
+            "rotate": -6.0,
+            "fontSize": 46,
+            "curve": 0.14,
+            "align": "center",
+            "imageX": 32,
+            "imageY": 58,
+            "imageSize": 256,
+            "preferLines": [1],
+        },
+        "top-left": {
+            "x": 108,
+            "y": 54,
+            "rotate": -12.0,
+            "fontSize": 44,
+            "curve": 0.12,
+            "align": "center",
+            "imageX": 42,
+            "imageY": 58,
+            "imageSize": 252,
+            "preferLines": [1],
+        },
+        "top-right": {
+            "x": 212,
+            "y": 54,
+            "rotate": 12.0,
+            "fontSize": 44,
+            "curve": 0.12,
+            "align": "center",
+            "imageX": 22,
+            "imageY": 58,
+            "imageSize": 252,
+            "preferLines": [1],
+        },
+        "bottom": {
+            "x": 160,
+            "y": 266,
+            "rotate": 0.0,
+            "fontSize": 44,
+            "curve": -0.10,
+            "align": "center",
+            "imageX": 32,
+            "imageY": 14,
+            "imageSize": 252,
+            "preferLines": [2],
+        },
+        "bottom-left": {
+            "x": 110,
+            "y": 262,
+            "rotate": -8.0,
+            "fontSize": 42,
+            "curve": 0.06,
+            "align": "center",
+            "imageX": 42,
+            "imageY": 16,
+            "imageSize": 250,
+            "preferLines": [1, 2],
+        },
+        "bottom-right": {
+            "x": 210,
+            "y": 262,
+            "rotate": 8.0,
+            "fontSize": 42,
+            "curve": 0.06,
+            "align": "center",
+            "imageX": 22,
+            "imageY": 16,
+            "imageSize": 250,
+            "preferLines": [1, 2],
+        },
+        "center": {
+            "x": 160,
+            "y": 160,
+            "rotate": -8.0,
+            "fontSize": 46,
+            "curve": 0.10,
+            "align": "center",
+            "imageX": 32,
+            "imageY": 32,
+            "imageSize": 256,
+            "preferLines": [1, 2],
+        },
+    },
+    "fullbleed": {
+        "top": {
+            "x": 160,
+            "y": 44,
+            "rotate": 0.0,
+            "fontSize": 44,
+            "curve": 0.04,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [1],
+        },
+        "top-left": {
+            "x": 106,
+            "y": 46,
+            "rotate": -5.0,
+            "fontSize": 42,
+            "curve": 0.04,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [1],
+        },
+        "top-right": {
+            "x": 214,
+            "y": 46,
+            "rotate": 5.0,
+            "fontSize": 42,
+            "curve": 0.04,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [1],
+        },
+        "bottom": {
+            "x": 160,
+            "y": 274,
+            "rotate": 0.0,
+            "fontSize": 44,
+            "curve": -0.04,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [2],
+        },
+        "bottom-left": {
+            "x": 106,
+            "y": 272,
+            "rotate": -4.0,
+            "fontSize": 42,
+            "curve": 0.0,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [1, 2],
+        },
+        "bottom-right": {
+            "x": 214,
+            "y": 272,
+            "rotate": 4.0,
+            "fontSize": 42,
+            "curve": 0.0,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [1, 2],
+        },
+        "center": {
+            "x": 160,
+            "y": 160,
+            "rotate": -4.0,
+            "fontSize": 46,
+            "curve": 0.05,
+            "align": "center",
+            "imageX": 0,
+            "imageY": 0,
+            "imageSize": 320,
+            "preferLines": [1, 2],
+        },
+    },
+}
+
+_POPULAR_FALLBACK_NAMES = ("元气招手", "礼貌微笑", "闭眼大笑", "深度思考", "举手敬礼")
+
+
+def resolve_data_dir() -> Path:
+    env_dir = os.getenv("PLUGIN_DATA")
+    if env_dir and env_dir.strip():
+        return Path(env_dir.strip()).expanduser().resolve()
+    home = Path.home()
+    if (home / ".gemini" / "antigravity").is_dir():
+        return (home / ".gemini" / "antigravity" / "plugin_data" / "agy-meme").resolve()
+    return (home / ".gemini" / "config" / "agy-meme-data").resolve()
+
+
+DATA = resolve_data_dir()
+_INITIAL_DATA = DATA
+
+BASE = json.loads((ASSETS / "stickers_index.json").read_text("utf-8"))
+BUILTIN = {row["name"]: row for row in BASE}
+
+
+def data_dir() -> Path:
+    if DATA != _INITIAL_DATA:
+        return Path(DATA)
+    return resolve_data_dir()
+
+
+def generated_dir() -> Path:
+    return data_dir() / "generated"
+
+
+def _copy_slot_preset(canvas_mode: str, slot_name: str) -> dict:
+    mode = canvas_mode if canvas_mode in SLOT_PRESETS else "cutout"
+    name = slot_name if slot_name in SLOT_PRESETS[mode] else "top"
+    preset = dict(SLOT_PRESETS[mode][name])
+    preset["preferLines"] = list(preset["preferLines"])
+    return preset
+
+
+def _parse_hex_rgb(hex_str: str) -> tuple[int, int, int]:
+    m = _HEX_COLOR_RE.match(hex_str.strip())
+    if not m:
+        raise ValueError(f"无效颜色值：{hex_str}")
+    digits = m.group(1)
+    if len(digits) == 3:
+        digits = "".join(c * 2 for c in digits)
+    return (int(digits[0:2], 16), int(digits[2:4], 16), int(digits[4:6], 16))
+
+
+def _rgb_to_hex(rgb: tuple[int, int, int]) -> str:
+    return "#{:02X}{:02X}{:02X}".format(
+        max(0, min(255, int(round(rgb[0])))),
+        max(0, min(255, int(round(rgb[1])))),
+        max(0, min(255, int(round(rgb[2])))),
+    )
+
+
+def _derive_outer_stroke(fill_hex: str) -> str:
+    r, g, b = _parse_hex_rgb(fill_hex)
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    out_v = max(0.14, min(0.32, v * 0.35))
+    out_s = min(0.92, max(s * 0.95, 0.38 if s > 0.08 else s))
+    or_, og_, ob_ = colorsys.hsv_to_rgb(h, out_s, out_v)
+    return _rgb_to_hex((or_ * 255.0, og_ * 255.0, ob_ * 255.0))
+
+
+def _resolve_color_pair(raw: str) -> tuple[str, str]:
+    text = str(raw).strip()
+    if not text:
+        raise ValueError("颜色值不能为空")
+    preset = _COLOR_PRESETS.get(text.casefold())
+    if preset is not None:
+        return preset
+    if _HEX_COLOR_RE.match(text):
+        fill_hex = _rgb_to_hex(_parse_hex_rgb(text))
+        return fill_hex, _derive_outer_stroke(fill_hex)
+    raise ValueError(f"无效颜色值：{raw}，请使用 #RRGGBB 或常用颜色名")
+
+
+def _try_normalize_hex(raw) -> str | None:
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip()
+    preset = _COLOR_PRESETS.get(text.casefold())
+    if preset is not None:
+        return preset[0]
+    if _HEX_COLOR_RE.match(text):
+        return _rgb_to_hex(_parse_hex_rgb(text))
+    return None
+
+
+def _parse_slot_names(raw) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        items = [part.strip() for part in re.split(r"[,，\s]+", raw.strip()) if part.strip()]
+    elif isinstance(raw, (list, tuple)):
+        items = [str(part).strip() for part in raw if str(part).strip()]
+    else:
+        raise ValueError("slots 需为槽位名称列表")
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        key = item.casefold()
+        if key not in VALID_SLOT_NAMES:
+            raise ValueError(
+                f"不支持的槽位名：{item}，可选：{', '.join(VALID_SLOT_NAMES)}"
+            )
+        if key not in seen:
+            seen.add(key)
+            result.append(key)
+    return result
+
+
+def _assign_default_prefer_lines(slots: dict[str, dict], default_slot: str) -> None:
+    names = list(slots.keys())
+    if not names:
+        return
+    if len(names) == 1:
+        slots[names[0]]["preferLines"] = [1, 2]
+        return
+    primary = default_slot if default_slot in slots else names[0]
+    slots[primary]["preferLines"] = [1]
+    secondary_assigned = False
+    for sn in names:
+        if sn == primary:
+            continue
+        if not secondary_assigned:
+            slots[sn]["preferLines"] = [2]
+            secondary_assigned = True
+
+
+def _normalize_slot_entry(canvas_mode: str, slot_name: str, raw: dict) -> dict:
+    base = _copy_slot_preset(canvas_mode, slot_name)
+
+    def _num(key: str, lo: float, hi: float, as_int: bool = False):
+        val = raw.get(key)
+        if val is None or isinstance(val, bool):
+            return base[key]
+        try:
+            fval = float(val)
+        except (TypeError, ValueError):
+            return base[key]
+        if not math.isfinite(fval):
+            return base[key]
+        fval = max(lo, min(hi, fval))
+        return int(round(fval)) if as_int else round(fval, 4)
+
+    align = str(raw.get("align") or base["align"]).strip().casefold()
+    if align not in VALID_ALIGNS:
+        align = base["align"]
+
+    raw_pref = raw.get("preferLines")
+    prefer_lines: list[int] = []
+    if isinstance(raw_pref, (list, tuple)):
+        for item in raw_pref:
+            if isinstance(item, bool):
+                continue
+            try:
+                ival = int(item)
+            except (TypeError, ValueError):
+                continue
+            if 1 <= ival <= 3 and ival not in prefer_lines:
+                prefer_lines.append(ival)
+    if not prefer_lines:
+        prefer_lines = list(base["preferLines"])
+
+    image_size = _num("imageSize", 64, 320, as_int=True)
+    max_img_pos = max(0, 320 - image_size)
+    image_x = _num("imageX", 0, max_img_pos, as_int=True)
+    image_y = _num("imageY", 0, max_img_pos, as_int=True)
+
+    return {
+        "x": _num("x", 0, 320),
+        "y": _num("y", 0, 320),
+        "rotate": _num("rotate", -180, 180),
+        "fontSize": _num("fontSize", 14, 96),
+        "curve": _num("curve", -0.5, 0.5),
+        "align": align,
+        "imageX": image_x,
+        "imageY": image_y,
+        "imageSize": image_size,
+        "preferLines": prefer_lines,
+    }
+
+
+def _default_fallback_layout(
+    canvas_mode: str = "cutout",
+    color: str = "#7B4DFF",
+    outer_stroke_color: str = "#2D1B4E",
+    preferred_slots: list[str] | None = None,
+) -> dict:
+    mode = canvas_mode if canvas_mode in VALID_CANVAS_MODES else "cutout"
+    slot_names = preferred_slots if preferred_slots else ["top", "bottom"]
+    slots = {sn: _copy_slot_preset(mode, sn) for sn in slot_names}
+    default_slot = slot_names[0]
+    _assign_default_prefer_lines(slots, default_slot)
+    return {
+        "canvasMode": mode,
+        "defaultSlot": default_slot,
+        "color": color,
+        "outerStrokeColor": outer_stroke_color,
+        "slots": slots,
+    }
+
+
+def normalize_layout(raw) -> dict | None:
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return None
+        try:
+            doc = json.loads(text)
+        except Exception:
+            return None
+    elif isinstance(raw, dict):
+        doc = raw
+    else:
+        return None
+
+    if not isinstance(doc, dict) or not doc:
+        return None
+
+    raw_mode = str(doc.get("canvasMode") or "cutout").strip().casefold()
+    canvas_mode = raw_mode if raw_mode in VALID_CANVAS_MODES else "cutout"
+
+    color = _try_normalize_hex(doc.get("color")) or "#7B4DFF"
+    outer_stroke = _try_normalize_hex(doc.get("outerStrokeColor")) or _derive_outer_stroke(color)
+
+    raw_slots = doc.get("slots")
+    if isinstance(raw_slots, dict):
+        normalized_slots: dict[str, dict] = {}
+        for k, v in raw_slots.items():
+            if not isinstance(k, str) or not isinstance(v, dict):
+                continue
+            sn = k.strip().casefold()
+            if sn not in VALID_SLOT_NAMES:
+                continue
+            normalized_slots[sn] = _normalize_slot_entry(canvas_mode, sn, v)
+        if not normalized_slots:
+            return None
+        raw_default = str(doc.get("defaultSlot") or "").strip().casefold()
+        default_slot = raw_default if raw_default in normalized_slots else next(iter(normalized_slots))
+        return {
+            "canvasMode": canvas_mode,
+            "defaultSlot": default_slot,
+            "color": color,
+            "outerStrokeColor": outer_stroke,
+            "slots": normalized_slots,
+        }
+
+    # Legacy flat layout dict support
+    recognized_flat_keys = {
+        "x",
+        "y",
+        "rotate",
+        "fontSize",
+        "curve",
+        "align",
+        "color",
+        "outerStrokeColor",
+        "imageX",
+        "imageY",
+        "imageSize",
+        "canvasMode",
+        "defaultSlot",
+        "preferLines",
+    }
+    if not any(k in doc for k in recognized_flat_keys):
+        return None
+
+    raw_default = str(doc.get("defaultSlot") or "").strip().casefold()
+    if raw_default in VALID_SLOT_NAMES:
+        slot_name = raw_default
+    else:
+        y_val = doc.get("y")
+        try:
+            slot_name = "bottom" if y_val is not None and float(y_val) >= 190.0 else "top"
+        except (TypeError, ValueError):
+            slot_name = "top"
+
+    slot_data = _normalize_slot_entry(canvas_mode, slot_name, doc)
+    if "preferLines" not in doc:
+        slot_data["preferLines"] = [1, 2]
+
+    return {
+        "canvasMode": canvas_mode,
+        "defaultSlot": slot_name,
+        "color": color,
+        "outerStrokeColor": outer_stroke,
+        "slots": {slot_name: slot_data},
+    }
+
+
+def _pick_vivid_color_from_hue(hue: float | None, brightness_bias: str = "mid") -> tuple[str, str]:
+    if hue is None:
+        if brightness_bias == "dark":
+            fill_hex = "#FF9F1C"
+        elif brightness_bias == "bright":
+            fill_hex = "#6D3BFF"
+        else:
+            fill_hex = "#7B4DFF"
+        return fill_hex, _derive_outer_stroke(fill_hex)
+
+    # Shift to a split-complementary / high-contrast vivid hue
+    shifted_h = (hue + 0.42) % 1.0
+    if brightness_bias == "dark":
+        sat, val = 0.80, 0.96
+    elif brightness_bias == "bright":
+        sat, val = 0.85, 0.78
+    else:
+        sat, val = 0.80, 0.90
+
+    # Slightly deepen yellow-green band so white inner stroke + fill keep crisp readability
+    if 0.13 <= shifted_h <= 0.24:
+        sat = min(0.92, sat + 0.08)
+        val = min(val, 0.84)
+
+    r, g, b = colorsys.hsv_to_rgb(shifted_h, sat, val)
+    fill_hex = _rgb_to_hex((r * 255.0, g * 255.0, b * 255.0))
+    return fill_hex, _derive_outer_stroke(fill_hex)
+
+
+def detect_initial_layout(
+    image_bytes: bytes,
+    preferred_slots: list[str] | None = None,
+    color: str | None = None,
+    canvas_mode: str | None = None,
+) -> dict:
+    forced_mode: str | None = None
+    if canvas_mode is not None and str(canvas_mode).strip():
+        cm = str(canvas_mode).strip().casefold()
+        if cm not in VALID_CANVAS_MODES:
+            raise ValueError(
+                f"不支持的画布模式：{canvas_mode}，可选：{', '.join(VALID_CANVAS_MODES)}"
+            )
+        forced_mode = cm
+
+    forced_slots = _parse_slot_names(preferred_slots)
+    forced_color = (
+        _resolve_color_pair(color) if color is not None and str(color).strip() else None
+    )
+
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        fill_hex, outer_hex = forced_color or ("#7B4DFF", "#2D1B4E")
+        return _default_fallback_layout(
+            canvas_mode=forced_mode or "cutout",
+            color=fill_hex,
+            outer_stroke_color=outer_hex,
+            preferred_slots=forced_slots or None,
+        )
+
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            im = ImageOps.exif_transpose(im)
+            small = im.convert("RGBA").resize((64, 64), Image.Resampling.BILINEAR)
+            raw = small.tobytes()
+    except Exception:
+        fill_hex, outer_hex = forced_color or ("#7B4DFF", "#2D1B4E")
+        return _default_fallback_layout(
+            canvas_mode=forced_mode or "cutout",
+            color=fill_hex,
+            outer_stroke_color=outer_hex,
+            preferred_slots=forced_slots or None,
+        )
+
+    # 1. Inspect 4x4 corner patches alpha mean to detect cutout vs fullbleed
+    corner_alpha_sum = 0
+    for cy0 in (0, 60):
+        for cx0 in (0, 60):
+            for y in range(cy0, cy0 + 4):
+                row_off = y * 64 * 4
+                for x in range(cx0, cx0 + 4):
+                    corner_alpha_sum += raw[row_off + x * 4 + 3]
+    corner_alpha_mean = corner_alpha_sum / 64.0
+    detected_mode = "cutout" if corner_alpha_mean < 200.0 else "fullbleed"
+    mode = forced_mode or detected_mode
+
+    detected_slots: dict[str, dict] = {}
+    default_slot = "top"
+    fill_hex, outer_hex = ("#7B4DFF", "#2D1B4E")
+
+    if mode == "cutout":
+        sum_w = 0.0
+        sum_x = 0.0
+        sum_y = 0.0
+        min_x, min_y = 63, 63
+        max_x, max_y = 0, 0
+        hue_cos = 0.0
+        hue_sin = 0.0
+        hue_weight = 0.0
+
+        for y in range(64):
+            row_off = y * 64 * 4
+            for x in range(64):
+                off = row_off + x * 4
+                a = raw[off + 3]
+                if a < 32:
+                    continue
+                w = a / 255.0
+                sum_w += w
+                sum_x += x * w
+                sum_y += y * w
+                if x < min_x:
+                    min_x = x
+                if x > max_x:
+                    max_x = x
+                if y < min_y:
+                    min_y = y
+                if y > max_y:
+                    max_y = y
+                if a >= 64:
+                    r = raw[off] / 255.0
+                    g = raw[off + 1] / 255.0
+                    b = raw[off + 2] / 255.0
+                    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+                    if s >= 0.20 and 0.15 <= v <= 0.95:
+                        hw = s * w
+                        angle = h * 2.0 * math.pi
+                        hue_cos += math.cos(angle) * hw
+                        hue_sin += math.sin(angle) * hw
+                        hue_weight += hw
+
+        if sum_w > 0.0:
+            cx = (sum_x / sum_w) / 63.0
+            cy = (sum_y / sum_w) / 63.0
+            top_margin = min_y / 64.0
+            bottom_margin = (63 - max_y) / 64.0
+        else:
+            cx, cy = 0.5, 0.5
+            top_margin, bottom_margin = 0.15, 0.15
+
+        if cx > 0.56:
+            if cy < 0.42 and bottom_margin > top_margin + 0.08:
+                primary_slot, secondary_slot = "bottom-left", "top"
+            else:
+                primary_slot, secondary_slot = "top-left", "bottom"
+        elif cx < 0.44:
+            if cy < 0.42 and bottom_margin > top_margin + 0.08:
+                primary_slot, secondary_slot = "bottom-right", "top"
+            else:
+                primary_slot, secondary_slot = "top-right", "bottom"
+        else:
+            if cy < 0.42 or bottom_margin > top_margin + 0.12:
+                primary_slot, secondary_slot = "bottom", "top"
+            else:
+                primary_slot, secondary_slot = "top", "bottom"
+
+        # Counter-shift imageX / imageY safely within canvas bounds
+        h_shift = int(round((0.5 - cx) * 18.0))
+        for idx, sn in enumerate((primary_slot, secondary_slot)):
+            slot_cfg = _copy_slot_preset("cutout", sn)
+            img_size = int(slot_cfg["imageSize"])
+            max_pos = 320 - img_size
+            ix = int(slot_cfg["imageX"])
+            iy = int(slot_cfg["imageY"])
+
+            if "left" in sn:
+                ix = max(24, min(max_pos, ix + max(0, h_shift // 2) + 4))
+            elif "right" in sn:
+                ix = max(0, min(max_pos - 16, ix + min(0, h_shift // 2) - 4))
+            else:
+                ix = max(12, min(max_pos - 12, ix + max(-8, min(8, h_shift))))
+
+            if sn.startswith("top"):
+                extra_y = -6 if top_margin > 0.22 else (4 if top_margin < 0.06 else 0)
+                iy = max(46, min(max_pos, iy + extra_y))
+            elif sn.startswith("bottom"):
+                extra_y = 4 if bottom_margin > 0.22 else (-4 if bottom_margin < 0.06 else 0)
+                iy = max(6, min(min(28, max_pos), iy + extra_y))
+
+            slot_cfg["imageX"] = ix
+            slot_cfg["imageY"] = iy
+            slot_cfg["preferLines"] = [1] if idx == 0 else [2]
+            detected_slots[sn] = slot_cfg
+
+        default_slot = primary_slot
+        dom_hue = (
+            (math.atan2(hue_sin, hue_cos) / (2.0 * math.pi)) % 1.0
+            if hue_weight > 1.0
+            else None
+        )
+        fill_hex, outer_hex = _pick_vivid_color_from_hue(dom_hue, "mid")
+    else:
+        # Fullbleed: compare top 25% vs bottom 25% strip luminance variance
+        def _strip_stats(y_start: int, y_end: int) -> tuple[float, float, float | None]:
+            lums: list[float] = []
+            h_cos = 0.0
+            h_sin = 0.0
+            h_w = 0.0
+            for y in range(y_start, y_end):
+                row_off = y * 64 * 4
+                for x in range(64):
+                    off = row_off + x * 4
+                    r_b = raw[off]
+                    g_b = raw[off + 1]
+                    b_b = raw[off + 2]
+                    lums.append(0.299 * r_b + 0.587 * g_b + 0.114 * b_b)
+                    h, s, v = colorsys.rgb_to_hsv(r_b / 255.0, g_b / 255.0, b_b / 255.0)
+                    if s >= 0.20 and 0.12 <= v <= 0.96:
+                        angle = h * 2.0 * math.pi
+                        h_cos += math.cos(angle) * s
+                        h_sin += math.sin(angle) * s
+                        h_w += s
+            mean = sum(lums) / len(lums)
+            var = sum((lv - mean) ** 2 for lv in lums) / len(lums)
+            dom = (math.atan2(h_sin, h_cos) / (2.0 * math.pi)) % 1.0 if h_w > 1.0 else None
+            return mean, var, dom
+
+        top_mean, top_var, top_hue = _strip_stats(0, 16)
+        bot_mean, bot_var, bot_hue = _strip_stats(48, 64)
+
+        if top_var <= bot_var:
+            primary_slot, secondary_slot = "top", "bottom"
+            strip_mean, strip_hue = top_mean, top_hue
+        else:
+            primary_slot, secondary_slot = "bottom", "top"
+            strip_mean, strip_hue = bot_mean, bot_hue
+
+        for idx, sn in enumerate((primary_slot, secondary_slot)):
+            slot_cfg = _copy_slot_preset("fullbleed", sn)
+            slot_cfg["preferLines"] = [1] if idx == 0 else [2]
+            detected_slots[sn] = slot_cfg
+
+        default_slot = primary_slot
+        if strip_mean < 110.0:
+            bias = "dark"
+        elif strip_mean > 170.0:
+            bias = "bright"
+        else:
+            bias = "mid"
+        fill_hex, outer_hex = _pick_vivid_color_from_hue(strip_hue, bias)
+
+    if forced_color is not None:
+        fill_hex, outer_hex = forced_color
+
+    if forced_slots:
+        final_slots: dict[str, dict] = {}
+        for sn in forced_slots:
+            if sn in detected_slots:
+                final_slots[sn] = detected_slots[sn]
+            else:
+                final_slots[sn] = _copy_slot_preset(mode, sn)
+        default_slot = forced_slots[0]
+        _assign_default_prefer_lines(final_slots, default_slot)
+    else:
+        final_slots = detected_slots
+
+    return {
+        "canvasMode": mode,
+        "defaultSlot": default_slot,
+        "color": fill_hex,
+        "outerStrokeColor": outer_hex,
+        "slots": final_slots,
+    }
+
+
+@contextlib.contextmanager
+def transaction(db: sqlite3.Connection):
+    if db.in_transaction:
+        yield db
+        return
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        yield db
+    except BaseException:
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+        raise
+    else:
+        if db.in_transaction:
+            db.execute("COMMIT")
+
+
+def _maybe_migrate_legacy(target_dir: Path) -> Path:
+    target_db = target_dir / "collection.sqlite3"
+    if (os.getenv("PLUGIN_DATA") or "").strip():
+        return target_db
+    if DATA != _INITIAL_DATA:
+        return target_db
+    home = Path.home()
+    expected_target = (home / ".gemini" / "antigravity" / "plugin_data" / "agy-meme").resolve()
+    try:
+        resolved_target = target_dir.resolve()
+    except OSError:
+        return target_db
+    if resolved_target != expected_target:
+        return target_db
+    if target_db.exists():
+        return target_db
+    legacy_db = (home / ".gemini" / "config" / "agy-meme-data" / "collection.sqlite3").resolve()
+    if not legacy_db.is_file() or legacy_db == target_db.resolve():
+        return target_db
+    try:
+        if legacy_db.stat().st_size <= 0:
+            return target_db
+    except OSError:
+        return target_db
+
+    tmp_path: Path | None = None
+    src: sqlite3.Connection | None = None
+    dst: sqlite3.Connection | None = None
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=target_dir, prefix=".migrate-", suffix=".sqlite3", delete=False
+        ) as f:
+            tmp_path = Path(f.name)
+        src = sqlite3.connect(legacy_db.as_uri() + "?mode=ro", uri=True, timeout=15)
+        dst = sqlite3.connect(tmp_path, timeout=15)
+        src.backup(dst)
+        dst.close()
+        dst = None
+        src.close()
+        src = None
+        try:
+            if os.name == "nt":
+                os.rename(tmp_path, target_db)
+                tmp_path = None
+            else:
+                os.link(tmp_path, target_db)
+                tmp_path.unlink(missing_ok=True)
+                tmp_path = None
+        except FileExistsError:
+            pass
+        return target_db
+    except Exception as exc:
+        print(
+            f"agy-meme：旧版图库迁移失败（{exc}），将继续使用旧库 {legacy_db}",
+            file=sys.stderr,
+        )
+        try:
+            if target_db.is_file() and target_db.stat().st_size > 0:
+                return target_db
+        except OSError:
+            pass
+        return legacy_db
+    finally:
+        if dst is not None:
+            try:
+                dst.close()
+            except Exception:
+                pass
+        if src is not None:
+            try:
+                src.close()
+            except Exception:
+                pass
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+
+
+def connect() -> sqlite3.Connection:
+    d = data_dir()
+    db_path = _maybe_migrate_legacy(d)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(db_path, timeout=15, isolation_level=None)
     db.row_factory = sqlite3.Row
-    db.execute("CREATE TABLE IF NOT EXISTS stickers(name TEXT PRIMARY KEY, category TEXT, keywords TEXT, ext TEXT, image BLOB, preview BLOB)")
+    db.execute("PRAGMA busy_timeout = 5000")
+    existing_objs = {
+        (row[0], row[1])
+        for row in db.execute(
+            "SELECT type, name FROM sqlite_master "
+            "WHERE (type='table' AND name IN ('stickers', '_meta')) "
+            "   OR (type='trigger' AND name IN ('stickers_rev_ins', 'stickers_rev_upd', 'stickers_rev_del'))"
+        ).fetchall()
+    }
+    required_objs = {
+        ("table", "stickers"),
+        ("table", "_meta"),
+        ("trigger", "stickers_rev_ins"),
+        ("trigger", "stickers_rev_upd"),
+        ("trigger", "stickers_rev_del"),
+    }
+    ver = db.execute("PRAGMA user_version").fetchone()[0]
+    if ver < 1 or not required_objs.issubset(existing_objs):
+        with transaction(db):
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS stickers("
+                "name TEXT PRIMARY KEY, category TEXT, keywords TEXT, "
+                "ext TEXT, image BLOB, preview BLOB, layout_json TEXT)"
+            )
+            cols = {row[1] for row in db.execute("PRAGMA table_info(stickers)").fetchall()}
+            if "layout_json" not in cols:
+                db.execute("ALTER TABLE stickers ADD COLUMN layout_json TEXT")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS _meta("
+                "key TEXT PRIMARY KEY, value INTEGER NOT NULL)"
+            )
+            db.execute("INSERT OR IGNORE INTO _meta(key, value) VALUES('rev', 1)")
+            db.execute(
+                "CREATE TRIGGER IF NOT EXISTS stickers_rev_ins "
+                "AFTER INSERT ON stickers BEGIN "
+                "UPDATE _meta SET value = value + 1 WHERE key = 'rev'; "
+                "END"
+            )
+            db.execute(
+                "CREATE TRIGGER IF NOT EXISTS stickers_rev_upd "
+                "AFTER UPDATE ON stickers BEGIN "
+                "UPDATE _meta SET value = value + 1 WHERE key = 'rev'; "
+                "END"
+            )
+            db.execute(
+                "CREATE TRIGGER IF NOT EXISTS stickers_rev_del "
+                "AFTER DELETE ON stickers BEGIN "
+                "UPDATE _meta SET value = value + 1 WHERE key = 'rev'; "
+                "END"
+            )
+            if ver < 1:
+                db.execute("PRAGMA user_version = 1")
     return db
 
-def image_type(b):
+
+def image_type(b: bytes) -> str:
     if not 12 <= len(b) <= MAX_IMAGE:
-        raise ValueError("图片大小需要在 8 MiB 以内")
-    if b.startswith(b"\x89PNG\r\n\x1a\n") and b[12:16] == b"IHDR": return "png"
-    if b.startswith(b"\xff\xd8\xff") and b.endswith(b"\xff\xd9"): return "jpg"
-    if b[:6] in (b"GIF87a",b"GIF89a"): return "gif"
-    if b[:4] == b"RIFF" and b[8:12] == b"WEBP": return "webp"
+        raise ValueError(f"图片大小需要在 {MAX_IMAGE // (1024 * 1024)} MiB 以内")
+    if b.startswith(b"\x89PNG\r\n\x1a\n") and b[12:16] == b"IHDR":
+        return "png"
+    if b.startswith(b"\xff\xd8\xff") and b.endswith(b"\xff\xd9"):
+        return "jpg"
+    if b[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        return "webp"
     raise ValueError("请选择 PNG、JPEG、WebP 或 GIF 图片")
 
-def read_limited(path, limit):
+
+def read_limited(path, limit: int) -> bytes:
     p = Path(path).expanduser()
     if not p.is_absolute() or not p.is_file() or p.stat().st_size > limit:
         raise ValueError("请提供大小符合要求的本地文件绝对路径")
     with p.open("rb") as f:
-        data = f.read(limit+1)
-    if len(data)>limit: raise ValueError("文件过大")
+        data = f.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("文件过大")
     return data
 
-def save(db, name, category, keywords, image, preview=None):
-    name = name.strip()
-    if not re.fullmatch(r"[^:\[\]\s\x00-\x1f]{1,40}",name):
+
+def normalize_name(raw) -> str:
+    name = (raw or "").strip()
+    m = TOKEN_BRACKET_RE.match(name)
+    if m:
+        name = m.group(1).strip()
+    elif len(name) >= 3 and name.startswith(":") and name.endswith(":"):
+        name = name[1:-1].strip()
+    return name
+
+
+def validate_save_name(db, raw, check_conflict: bool = False) -> str:
+    name = normalize_name(raw)
+    if not NAME_RE.fullmatch(name):
         raise ValueError("名称需为 1–40 个字符，不能含空格、冒号或方括号")
-    if name in BUILTIN: raise ValueError("与内置表情同名，请换个名字")
+    if name in BUILTIN:
+        raise ValueError("与内置表情同名，请换个名字")
+    if check_conflict and db is not None:
+        if db.execute("SELECT 1 FROM stickers WHERE name=?", (name,)).fetchone():
+            raise ValueError("已存在同名的其他图片，请换个名字")
+    return name
+
+
+def _generate_preview(image_bytes: bytes) -> bytes | None:
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return None
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            im = ImageOps.exif_transpose(im)
+            rgba = im.convert("RGBA")
+
+            thumb_96 = rgba.copy()
+            thumb_96.thumbnail((96, 96), Image.Resampling.LANCZOS)
+            for quality in (82, 68, 52, 36, 22):
+                buf = io.BytesIO()
+                try:
+                    thumb_96.save(buf, format="WEBP", quality=quality, method=4)
+                except Exception:
+                    break
+                data = buf.getvalue()
+                if len(data) < MAX_PREVIEW_BYTES:
+                    image_type(data)
+                    return data
+
+            thumb_64 = rgba.copy()
+            thumb_64.thumbnail((64, 64), Image.Resampling.LANCZOS)
+            for quality in (55, 30):
+                buf = io.BytesIO()
+                try:
+                    thumb_64.save(buf, format="WEBP", quality=quality, method=4)
+                except Exception:
+                    break
+                data = buf.getvalue()
+                if len(data) < MAX_PREVIEW_BYTES:
+                    image_type(data)
+                    return data
+
+            for candidate in (thumb_96, thumb_64):
+                buf = io.BytesIO()
+                candidate.save(buf, format="PNG", optimize=True)
+                data = buf.getvalue()
+                if len(data) < MAX_PREVIEW_BYTES:
+                    image_type(data)
+                    return data
+                try:
+                    quantized = candidate.quantize(
+                        colors=64, method=Image.Quantize.FASTOCTREE
+                    )
+                    buf = io.BytesIO()
+                    quantized.save(buf, format="PNG", optimize=True)
+                    data = buf.getvalue()
+                    if len(data) < MAX_PREVIEW_BYTES:
+                        image_type(data)
+                        return data
+                except Exception:
+                    continue
+            return None
+    except Exception:
+        return None
+
+
+def get_layout(db: sqlite3.Connection, name: str) -> dict | None:
+    norm_name = normalize_name(name)
+    row = db.execute(
+        "SELECT layout_json FROM stickers WHERE name=?", (norm_name,)
+    ).fetchone()
+    if not row or not row["layout_json"]:
+        return None
+    return normalize_layout(row["layout_json"])
+
+
+def update_layout(
+    db: sqlite3.Connection,
+    name: str,
+    layout=None,
+    slots=None,
+    default_slot: str | None = None,
+    color: str | None = None,
+    canvas_mode: str | None = None,
+) -> dict:
+    norm_name = normalize_name(name)
+    if norm_name in BUILTIN:
+        raise ValueError("内置表情不支持修改排版")
+    row = db.execute(
+        "SELECT image, layout_json FROM stickers WHERE name=?", (norm_name,)
+    ).fetchone()
+    if not row:
+        raise ValueError(f"未找到自定义表情：{norm_name}")
+
+    if layout is not None:
+        cur = normalize_layout(layout)
+        if cur is None:
+            raise ValueError("无效的排版配置 layout")
+    else:
+        existing = normalize_layout(row["layout_json"]) if row["layout_json"] else None
+        cur = existing if existing is not None else detect_initial_layout(row["image"])
+
+    mode_changed = False
+    if canvas_mode is not None and str(canvas_mode).strip():
+        new_mode = str(canvas_mode).strip().casefold()
+        if new_mode not in VALID_CANVAS_MODES:
+            raise ValueError(
+                f"不支持的画布模式：{canvas_mode}，可选：{', '.join(VALID_CANVAS_MODES)}"
+            )
+        if new_mode != cur["canvasMode"]:
+            cur["canvasMode"] = new_mode
+            mode_changed = True
+
+    cur_mode = cur["canvasMode"]
+    slots_was_dict = isinstance(slots, dict)
+    rebuilt_all_slots = mode_changed
+
+    if slots is not None:
+        if slots_was_dict:
+            new_slots: dict[str, dict] = {}
+            for k, v in slots.items():
+                if not isinstance(k, str) or not isinstance(v, dict):
+                    continue
+                sn = k.strip().casefold()
+                if sn not in VALID_SLOT_NAMES:
+                    raise ValueError(
+                        f"不支持的槽位名：{k}，可选：{', '.join(VALID_SLOT_NAMES)}"
+                    )
+                new_slots[sn] = _normalize_slot_entry(cur_mode, sn, v)
+            if not new_slots:
+                raise ValueError("至少需要一个有效槽位")
+            cur["slots"] = new_slots
+            rebuilt_all_slots = False
+        else:
+            slot_names = _parse_slot_names(slots)
+            if not slot_names:
+                raise ValueError("至少需要一个有效槽位")
+            new_slots = {}
+            any_preserved = False
+            for sn in slot_names:
+                if not mode_changed and sn in cur["slots"]:
+                    new_slots[sn] = dict(cur["slots"][sn])
+                    new_slots[sn]["preferLines"] = list(new_slots[sn]["preferLines"])
+                    any_preserved = True
+                else:
+                    new_slots[sn] = _copy_slot_preset(cur_mode, sn)
+            cur["slots"] = new_slots
+            if cur["defaultSlot"] not in new_slots:
+                cur["defaultSlot"] = slot_names[0]
+            rebuilt_all_slots = mode_changed or not any_preserved
+            if rebuilt_all_slots:
+                _assign_default_prefer_lines(cur["slots"], cur["defaultSlot"])
+    elif mode_changed:
+        remapped = {sn: _copy_slot_preset(cur_mode, sn) for sn in cur["slots"]}
+        cur["slots"] = remapped
+        _assign_default_prefer_lines(cur["slots"], cur["defaultSlot"])
+
+    if default_slot is not None and str(default_slot).strip():
+        ds = str(default_slot).strip().casefold()
+        if ds not in VALID_SLOT_NAMES:
+            raise ValueError(
+                f"不支持的槽位名：{default_slot}，可选：{', '.join(VALID_SLOT_NAMES)}"
+            )
+        if ds not in cur["slots"]:
+            cur["slots"][ds] = _copy_slot_preset(cur_mode, ds)
+        cur["defaultSlot"] = ds
+        if not slots_was_dict and rebuilt_all_slots:
+            _assign_default_prefer_lines(cur["slots"], ds)
+
+    if cur["defaultSlot"] not in cur["slots"]:
+        cur["defaultSlot"] = next(iter(cur["slots"]))
+
+    if color is not None and str(color).strip():
+        fill_hex, outer_hex = _resolve_color_pair(color)
+        if fill_hex.casefold() != str(cur.get("color", "")).casefold():
+            cur["color"] = fill_hex
+            cur["outerStrokeColor"] = outer_hex
+
+    final_layout = normalize_layout(cur)
+    if final_layout is None:
+        raise ValueError("排版配置校验失败")
+
+    layout_str = json.dumps(final_layout, ensure_ascii=False, separators=(",", ":"))
+    db.execute(
+        "UPDATE stickers SET layout_json=? WHERE name=?", (layout_str, norm_name)
+    )
+    return final_layout
+
+
+def save(
+    db: sqlite3.Connection,
+    name: str,
+    category: str,
+    keywords: str,
+    image: bytes,
+    preview: bytes | None = None,
+    layout=None,
+    slots: list[str] | None = None,
+    color: str | None = None,
+    canvas_mode: str | None = None,
+) -> bool:
+    name = validate_save_name(db, name, check_conflict=False)
     ext = image_type(image)
-    if preview: image_type(preview)
-    if len(category)>40 or len(keywords)>500: raise ValueError("分类或描述过长")
-    current = db.execute("SELECT image FROM stickers WHERE name=?",(name,)).fetchone()
+    if preview is None or preview == b"":
+        preview = _generate_preview(image)
+    else:
+        image_type(preview)
+        if len(preview) >= MAX_PREVIEW_BYTES:
+            compact = _generate_preview(preview) or _generate_preview(image)
+            if compact is not None:
+                preview = compact
+
+    if preview is None and len(image) > MAX_IMAGE_NO_PREVIEW:
+        raise ValueError(
+            "当前环境无法自动生成缩略图（需安装 Pillow），为兼容桌面选择器，无缩略图时单张图片不能超过 8 MiB"
+        )
+    if preview is not None and len(preview) > MAX_IMAGE_NO_PREVIEW:
+        raise ValueError("缩略图过大，不能超过 8 MiB（请安装 Pillow 自动压缩）")
+
+    category = (category or "").strip() or "自定义"
+    keywords = (keywords or "").strip()
+    if len(category) > 60 or len(keywords) > 1000:
+        raise ValueError("分类或描述过长")
+
+    current = db.execute("SELECT image FROM stickers WHERE name=?", (name,)).fetchone()
     if current:
-        if current["image"] == image: return False
+        if current["image"] == image:
+            return False
         raise ValueError("已存在同名的其他图片，请换个名字")
-    db.execute("INSERT INTO stickers VALUES(?,?,?,?,?,?)",(name,category.strip() or "自定义",keywords.strip(),ext,image,preview))
+
+    if layout is not None:
+        norm_layout = normalize_layout(layout)
+        if norm_layout is None:
+            raise ValueError("无效的排版配置 layout")
+    else:
+        norm_layout = detect_initial_layout(
+            image,
+            preferred_slots=slots,
+            color=color,
+            canvas_mode=canvas_mode,
+        )
+
+    layout_json = json.dumps(norm_layout, ensure_ascii=False, separators=(",", ":"))
+    db.execute(
+        "INSERT INTO stickers(name, category, keywords, ext, image, preview, layout_json) "
+        "VALUES(?,?,?,?,?,?,?)",
+        (name, category, keywords, ext, image, preview, layout_json),
+    )
     return True
 
-def rows(db):
-    custom = db.execute("SELECT name,category,keywords FROM stickers ORDER BY rowid")
-    return [dict(name=s["name"],category=s["category"],keywords=s["keywords"],custom=False) for s in BASE]+[dict(s,custom=True) for s in custom]
 
-def atomic_write(path, data):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
-        tmp=Path(f.name)
+def rows(db: sqlite3.Connection, include_layout: bool = False) -> list[dict]:
+    builtins = [
+        dict(name=s["name"], category=s["category"], keywords=s["keywords"], custom=False)
+        for s in BASE
+    ]
+    if include_layout:
+        custom_rows = db.execute(
+            "SELECT name, category, keywords, layout_json FROM stickers ORDER BY rowid"
+        ).fetchall()
+        customs = []
+        for s in custom_rows:
+            parsed = normalize_layout(s["layout_json"]) if s["layout_json"] else None
+            customs.append(
+                dict(
+                    name=s["name"],
+                    category=s["category"],
+                    keywords=s["keywords"],
+                    custom=True,
+                    layout=parsed if parsed is not None else _default_fallback_layout(),
+                )
+            )
+    else:
+        custom_rows = db.execute(
+            "SELECT name, category, keywords FROM stickers ORDER BY rowid"
+        ).fetchall()
+        customs = [
+            dict(name=s["name"], category=s["category"], keywords=s["keywords"], custom=True)
+            for s in custom_rows
+        ]
+    return builtins + customs
+
+
+def db_version(db: sqlite3.Connection) -> str:
+    try:
+        row = db.execute("SELECT value FROM _meta WHERE key='rev'").fetchone()
+    except sqlite3.OperationalError:
+        row = None
+    if row is not None:
+        return f"v1:{int(row[0])}"
+    cnt_row = db.execute(
+        "SELECT COUNT(*), COALESCE(MAX(rowid), 0) FROM stickers"
+    ).fetchone()
+    return f"v1:fallback:{int(cnt_row[0])}:{int(cnt_row[1])}"
+
+
+def search_best(
+    db: sqlite3.Connection, query: str, limit: int = 5
+) -> tuple[dict | None, list[dict]]:
+    limit = max(1, int(limit))
+    all_rows = rows(db)
+    raw_q = normalize_name(query).strip()
+    q_cf = raw_q.casefold()
+    if not q_cf:
+        return None, all_rows[:limit]
+
+    terms = [t for t in re.split(r"\s+", q_cf) if t]
+    q_chars = {c for c in q_cf if c.isalnum()}
+
+    scored: list[tuple[float, int, int, dict]] = []
+    weak_overlap: list[tuple[int, int, int, dict]] = []
+
+    for idx, s in enumerate(all_rows):
+        name_cf = s["name"].casefold()
+        cat_cf = (s.get("category") or "").casefold()
+        kw_cf = (s.get("keywords") or "").casefold()
+        kw_tokens = [tok for tok in _KW_SPLIT_RE.split(kw_cf) if tok]
+        combined = f"{name_cf} {cat_cf} {kw_cf}"
+
+        score = 0.0
+        if name_cf == q_cf:
+            score += 1000.0
+        elif name_cf.startswith(q_cf):
+            score += 500.0 - 0.5 * (len(name_cf) - len(q_cf))
+        elif q_cf in name_cf:
+            score += 320.0 - 0.5 * (len(name_cf) - len(q_cf))
+        elif len(name_cf) >= 2 and name_cf in q_cf:
+            score += 260.0
+
+        builtin_meta = BUILTIN.get(s["name"])
+        if builtin_meta and raw_q == builtin_meta.get("emoji"):
+            score += 450.0
+
+        if cat_cf == q_cf:
+            score += 200.0
+        elif q_cf in cat_cf:
+            score += 120.0
+
+        if q_cf in kw_tokens:
+            score += 240.0
+        elif q_cf in kw_cf:
+            score += 140.0
+
+        if len(terms) > 1:
+            term_hits = 0
+            for t in terms:
+                hit = False
+                if t in name_cf:
+                    score += 90.0
+                    hit = True
+                if t in kw_cf:
+                    score += 60.0
+                    hit = True
+                if t in cat_cf:
+                    score += 45.0
+                    hit = True
+                if hit:
+                    term_hits += 1
+            if term_hits == len(terms):
+                score += 120.0
+
+        if score == 0.0 and len(q_chars) >= 2:
+            name_chars = {c for c in name_cf if c.isalnum()}
+            shared_name = len(q_chars & name_chars)
+            denom = min(len(q_chars), len(name_chars)) if name_chars else 0
+            if shared_name >= 2 and denom > 0 and (shared_name / denom) >= 0.5:
+                score += 40.0 * (shared_name / denom) + shared_name * 5.0
+
+        custom_rank = 1 if s.get("custom") else 0
+        if score > 0.0:
+            scored.append((-score, custom_rank, idx, s))
+        elif q_chars:
+            comb_chars = {c for c in combined if c.isalnum()}
+            overlap = len(q_chars & comb_chars)
+            if overlap > 0:
+                weak_overlap.append((-overlap, custom_rank, idx, s))
+
+    if scored:
+        scored.sort(key=lambda item: (item[0], item[1], item[2]))
+        candidates = [item[3] for item in scored[:limit]]
+        return candidates[0], candidates
+
+    # No direct match -> return up to `limit` helpful fallback candidates
+    fallbacks: list[dict] = []
+    seen_names: set[str] = set()
+    if weak_overlap:
+        weak_overlap.sort(key=lambda item: (item[0], item[1], item[2]))
+        for item in weak_overlap:
+            s = item[3]
+            if s["name"] not in seen_names:
+                seen_names.add(s["name"])
+                fallbacks.append(s)
+                if len(fallbacks) >= limit:
+                    return None, fallbacks
+
+    by_name = {s["name"]: s for s in all_rows}
+    for popular in _POPULAR_FALLBACK_NAMES:
+        if popular in by_name and popular not in seen_names:
+            seen_names.add(popular)
+            fallbacks.append(by_name[popular])
+            if len(fallbacks) >= limit:
+                return None, fallbacks
+
+    for s in all_rows:
+        if s["name"] not in seen_names:
+            seen_names.add(s["name"])
+            fallbacks.append(s)
+            if len(fallbacks) >= limit:
+                break
+
+    return None, fallbacks
+
+
+def resolve_builtin_asset(entry: dict) -> Path:
+    filename = entry.get("filename") or ""
+    direct = ASSETS / filename
+    if filename and direct.is_file():
+        return direct
+    entry_id = entry.get("id")
+    if entry_id:
+        for cand in sorted(ASSETS.glob(f"{entry_id}_*.png")):
+            if cand.is_file():
+                return cand
+    return direct
+
+
+def atomic_write(path: Path, data: bytes, immutable: bool = False) -> Path:
+    path = Path(path)
+    if immutable and path.is_file():
+        try:
+            if path.stat().st_size > 0:
+                return path
+        except OSError:
+            pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
     try:
         tmp.write_bytes(data)
-        os.replace(tmp,path)
+        try:
+            os.replace(tmp, path)
+        except PermissionError:
+            if immutable and path.is_file():
+                try:
+                    if path.stat().st_size > 0:
+                        return path
+                except OSError:
+                    pass
+            raise
     finally:
         tmp.unlink(missing_ok=True)
+    return path
 
-def lookup(db,name):
+
+def touch_cache_file(path: Path) -> None:
+    try:
+        os.utime(path, None)
+    except OSError:
+        pass
+
+
+def prune_generated_cache(
+    cache_dir: Path | None = None,
+    max_files: int = GENERATED_MAX_FILES,
+    max_bytes: int = GENERATED_MAX_BYTES,
+) -> int:
+    target_dir = Path(cache_dir) if cache_dir is not None else generated_dir()
+    if not target_dir.is_dir():
+        return 0
+
+    entries: list[tuple[int, int, Path]] = []
+    for p in target_dir.glob("*.png"):
+        try:
+            st = p.stat()
+            if not p.is_file():
+                continue
+            entries.append((st.st_mtime_ns, st.st_size, p))
+        except OSError:
+            continue
+
+    total_files = len(entries)
+    total_bytes = sum(e[1] for e in entries)
+    if total_files <= max_files and total_bytes <= max_bytes:
+        return 0
+
+    entries.sort(key=lambda e: (e[0], e[2].name))
+    target_files = int(max_files * 0.8)
+    target_bytes = int(max_bytes * 0.8)
+    min_remove = max(1, math.ceil(total_files * 0.2))
+
+    removed = 0
+    remaining_files = total_files
+    remaining_bytes = total_bytes
+
+    for _mtime_ns, size, path in entries:
+        if (
+            removed >= min_remove
+            and remaining_files <= target_files
+            and remaining_bytes <= target_bytes
+        ):
+            break
+        try:
+            path.unlink()
+            removed += 1
+            remaining_files -= 1
+            remaining_bytes -= size
+        except OSError:
+            continue
+
+    return removed
+
+
+def lookup(db: sqlite3.Connection, name: str) -> dict:
+    name = normalize_name(name)
     if name in BUILTIN:
-        s=BUILTIN[name]
-        original=ASSETS/s["filename"]
+        s = BUILTIN[name]
+        original = resolve_builtin_asset(s)
     else:
-        s=db.execute("SELECT * FROM stickers WHERE name=?",(name,)).fetchone()
-        if not s: raise ValueError("未找到该表情")
-        image=s["image"]
-        original=DATA/"images"/(hashlib.sha256(image).hexdigest()+"."+s["ext"])
-        if not original.is_file(): atomic_write(original,image)
-    return dict(name=name,category=s["category"],keywords=s["keywords"],token=":"+name+":",original=original.as_uri(),reply="![agy-meme · 表情]("+original.as_uri()+")")
+        s = db.execute("SELECT * FROM stickers WHERE name=?", (name,)).fetchone()
+        if not s:
+            raise ValueError(f"未找到该表情：{name}")
+        image = s["image"]
+        original = data_dir() / "images" / (hashlib.sha256(image).hexdigest() + "." + s["ext"])
+        atomic_write(original, image, immutable=True)
+    return dict(
+        name=name,
+        category=s["category"],
+        keywords=s["keywords"],
+        token=":" + name + ":",
+        original=original.as_uri(),
+        reply="![agy-meme · 表情](" + original.as_uri() + ")",
+    )
 
-def thumb(db,name):
+
+def lookup_many(db: sqlite3.Connection, names) -> dict:
+    stickers = []
+    missing = []
+    seen = set()
+    for raw in names:
+        name = normalize_name(raw)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        try:
+            stickers.append(lookup(db, name))
+        except ValueError:
+            missing.append(name)
+    if not seen:
+        raise ValueError("请提供至少一个有效的表情名")
+    result: dict = {"stickers": stickers}
+    if missing:
+        result["missing"] = missing
+    return result
+
+
+def thumb(db: sqlite3.Connection, name: str) -> str:
+    name = normalize_name(name)
     if name in BUILTIN:
-        data=(ASSETS/"thumb"/(BUILTIN[name]["id"]+".webp")).read_bytes()
+        data = (ASSETS / "thumb" / (BUILTIN[name]["id"] + ".webp")).read_bytes()
     else:
-        s=db.execute("SELECT COALESCE(preview,image) FROM stickers WHERE name=?",(name,)).fetchone()
-        if not s: raise ValueError("未找到表情")
-        data=s[0]
-    ext=image_type(data)
-    return "data:image/"+("jpeg" if ext=="jpg" else ext)+";base64,"+base64.b64encode(data).decode()
+        s = db.execute(
+            "SELECT COALESCE(preview,image) FROM stickers WHERE name=?", (name,)
+        ).fetchone()
+        if not s:
+            raise ValueError("未找到表情")
+        data = s[0]
+    ext = image_type(data)
+    return (
+        "data:image/"
+        + ("jpeg" if ext == "jpg" else ext)
+        + ";base64,"
+        + base64.b64encode(data).decode()
+    )
 
-def export_pack(db):
-    buf=io.BytesIO()
-    manifest=[]
-    total=0
-    with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
+
+def export_pack(db: sqlite3.Connection) -> dict:
+    buf = io.BytesIO()
+    manifest = []
+    total_member_bytes = 0
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for s in db.execute("SELECT * FROM stickers ORDER BY name"):
-            total+=len(s["image"])
-            if total>MAX_PACK-1024*1024 or len(manifest)>=512: raise ValueError("单个图包限 512 张、63 MiB")
-            filename=f'images/{len(manifest)}.{s["ext"]}'
-            z.writestr(filename,s["image"])
-            manifest.append(dict(name=s["name"],category=s["category"],keywords=s["keywords"],file=filename))
-        z.writestr("pack.json",json.dumps(dict(format="agy-meme/1",stickers=manifest),ensure_ascii=False))
-    if not manifest: raise ValueError("请先收藏至少一张自定义表情")
-    data=buf.getvalue()
-    path=DATA/"exports"/("agy-meme-"+hashlib.sha256(data).hexdigest()[:12]+".zip")
-    atomic_write(path,data)
-    return dict(path=str(path),count=len(manifest))
+            img = s["image"]
+            idx = len(manifest)
+            total_member_bytes += len(img)
+            if idx >= MAX_PACK_STICKERS or total_member_bytes > MAX_PACK:
+                raise ValueError(
+                    f"单个图包限 {MAX_PACK_STICKERS} 张、{MAX_PACK // (1024 * 1024)} MiB"
+                )
+            filename = f'images/{idx}.{s["ext"]}'
+            z.writestr(filename, img)
+            item: dict = dict(
+                name=s["name"],
+                category=s["category"],
+                keywords=s["keywords"],
+                file=filename,
+            )
+            if len(img) > MAX_IMAGE_NO_PREVIEW and s["preview"]:
+                prev_bytes = bytes(s["preview"])
+                if len(prev_bytes) <= MAX_PACK_PREVIEW:
+                    try:
+                        p_ext = image_type(prev_bytes)
+                    except ValueError:
+                        p_ext = None
+                    if p_ext is not None:
+                        total_member_bytes += len(prev_bytes)
+                        if total_member_bytes > MAX_PACK:
+                            raise ValueError(
+                                f"单个图包限 {MAX_PACK_STICKERS} 张、{MAX_PACK // (1024 * 1024)} MiB"
+                            )
+                        preview_file = f"previews/{idx}.{p_ext}"
+                        z.writestr(preview_file, prev_bytes)
+                        item["preview"] = preview_file
+            if s["layout_json"]:
+                parsed_layout = normalize_layout(s["layout_json"])
+                if parsed_layout is not None:
+                    item["layout"] = parsed_layout
+            manifest.append(item)
+        if not manifest:
+            raise ValueError("请先收藏至少一张自定义表情")
+        manifest_bytes = json.dumps(
+            dict(format="agy-meme/1", stickers=manifest), ensure_ascii=False
+        ).encode("utf-8")
+        if len(manifest_bytes) > MAX_PACK_MANIFEST:
+            raise ValueError(
+                f"图包索引过大，上限为 {MAX_PACK_MANIFEST // (1024 * 1024)} MiB"
+            )
+        if total_member_bytes + len(manifest_bytes) > MAX_PACK:
+            raise ValueError(
+                f"图包内容总大小超出 {MAX_PACK // (1024 * 1024)} MiB 上限"
+            )
+        z.writestr("pack.json", manifest_bytes)
+    data = buf.getvalue()
+    if len(data) > MAX_PACK:
+        raise ValueError(
+            f"导出的图包压缩后超出 {MAX_PACK // (1024 * 1024)} MiB 上限"
+        )
+    path = (
+        data_dir()
+        / "exports"
+        / ("agy-meme-" + hashlib.sha256(data).hexdigest()[:12] + ".zip")
+    )
+    atomic_write(path, data)
+    return dict(path=str(path), count=len(manifest))
 
-def import_pack(db,data):
-    if len(data)>MAX_PACK: raise ValueError("图包过大")
+
+def import_pack(db: sqlite3.Connection, data: bytes) -> dict:
+    if len(data) > MAX_PACK:
+        raise ValueError("图包过大")
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        members=z.infolist()
-        if len(members)>513 or sum(i.file_size for i in members)>MAX_PACK or len(set(z.namelist()))!=len(members):
+        members = z.infolist()
+        if (
+            len(members) > MAX_PACK_STICKERS * 2 + 1
+            or sum(i.file_size for i in members) > MAX_PACK
+            or len(set(z.namelist())) != len(members)
+        ):
             raise ValueError("图包目录无效或超出大小限制")
-        if z.getinfo("pack.json").file_size>1024*1024: raise ValueError("索引过大")
-        doc=json.loads(z.read("pack.json"))
-        if doc.get("format")!="agy-meme/1" or len(doc["stickers"])>512: raise ValueError("不支持的图包")
-        added=0
+        if z.getinfo("pack.json").file_size > MAX_PACK_MANIFEST:
+            raise ValueError("索引过大")
+        doc = json.loads(z.read("pack.json"))
+        if (
+            doc.get("format") != "agy-meme/1"
+            or not isinstance(doc.get("stickers"), list)
+            or len(doc["stickers"]) > MAX_PACK_STICKERS
+        ):
+            raise ValueError("不支持的图包")
+        added = 0
         for s in doc["stickers"]:
-            f=s["file"]
-            if not re.fullmatch(r"images/[0-9]+\.(png|jpg|gif|webp)",f) or z.getinfo(f).file_size>MAX_IMAGE: raise ValueError("无效图片条目")
-            added+=save(db,s["name"],s["category"],s["keywords"],z.read(f))
-        return dict(added=added,total=len(doc["stickers"]))
+            f = s.get("file")
+            if not isinstance(f, str) or not re.fullmatch(
+                r"images/[0-9]+\.(png|jpg|gif|webp)", f
+            ):
+                raise ValueError("无效图片条目")
+            try:
+                finfo = z.getinfo(f)
+            except KeyError:
+                raise ValueError("无效图片条目")
+            if finfo.file_size > MAX_IMAGE:
+                raise ValueError("无效图片条目")
+
+            preview_bytes: bytes | None = None
+            if "preview" in s and s["preview"] is not None:
+                pf = s["preview"]
+                if not isinstance(pf, str) or not re.fullmatch(
+                    r"previews/[0-9]+\.(png|jpg|gif|webp)", pf
+                ):
+                    raise ValueError("无效缩略图条目")
+                try:
+                    pinfo = z.getinfo(pf)
+                except KeyError:
+                    raise ValueError("无效缩略图条目")
+                if pinfo.file_size > MAX_PACK_PREVIEW:
+                    raise ValueError("无效缩略图条目")
+                preview_bytes = z.read(pf)
+
+            norm_layout = None
+            if "layout" in s and s["layout"] is not None:
+                norm_layout = normalize_layout(s["layout"])
+                if norm_layout is None:
+                    raise ValueError("无效的排版配置 layout")
+
+            added += int(
+                save(
+                    db,
+                    s["name"],
+                    s.get("category", "自定义"),
+                    s.get("keywords", ""),
+                    z.read(f),
+                    preview=preview_bytes,
+                    layout=norm_layout,
+                )
+            )
+        return dict(added=added, total=len(doc["stickers"]))

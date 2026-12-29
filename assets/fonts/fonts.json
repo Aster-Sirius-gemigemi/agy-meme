@@ -1,0 +1,21 @@
+{
+  "description": "Default rounded heavy CJK font and cross-platform system fallbacks for dynamic sticker caption rendering.",
+  "primary": "ResourceHanRoundedCN-Heavy.ttf",
+  "secondary": null,
+  "systemFallbacks": [
+    "~/Library/Fonts/SourceHanSansSC-Heavy.otf",
+    "/Library/Fonts/SourceHanSansSC-Heavy.otf",
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/System/Library/Fonts/Supplemental/PingFang.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "%WINDIR%/Fonts/msyhbd.ttc",
+    "%WINDIR%/Fonts/msyh.ttc",
+    "%WINDIR%/Fonts/simhei.ttf"
+  ],
+  "license": "Resource Han Rounded CN Heavy (思源柔黑 Heavy v0.990), Copyright (c) 2018-2022 Cyano Hao; Portions (c) 2014-2021 Adobe (Reserved Font Name 'Source'); licensed under SIL Open Font License 1.1 (OFL-1.1), see assets/fonts/OFL-License.txt"
+}

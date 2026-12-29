@@ -1,0 +1,2457 @@
+{
+  "canvas": {
+    "width": 320,
+    "height": 320,
+    "imageSize": 256,
+    "imageX": 32,
+    "imageY": 58
+  },
+  "defaults": {
+    "x": 160,
+    "y": 54,
+    "rotate": -8,
+    "fontSize": 46,
+    "color": "#7B4DFF",
+    "strokeColor": "#FFFFFF",
+    "strokeWidth": 11,
+    "outerStrokeColor": "#2D1B4E",
+    "outerStrokeWidth": 3,
+    "curve": 0.14,
+    "align": "center",
+    "lineSpacing": 1.05
+  },
+  "stickers": {
+    "元气招手": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF6B2B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C1B00",
+      "defaultText": "哈喽呀！",
+      "slots": {
+        "top": {
+          "x": 170,
+          "y": 50,
+          "rotate": -9,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "闭眼大笑": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF5252",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5E0F18",
+      "defaultText": "哈哈哈哈",
+      "slots": {
+        "top": {
+          "x": 174,
+          "y": 52,
+          "rotate": 9,
+          "fontSize": 45,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "咧嘴露齿": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#F59E0B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5A3000",
+      "defaultText": "嘿嘿不错",
+      "slots": {
+        "top": {
+          "x": 152,
+          "y": 50,
+          "rotate": -10,
+          "fontSize": 46,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "礼貌微笑": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#7B4DFF",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2D1B4E",
+      "defaultText": "嗯嗯好的",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 52,
+          "rotate": -6,
+          "fontSize": 46,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 58,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "满地打滚": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF6B2B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C1B00",
+      "defaultText": "笑死我了",
+      "slots": {
+        "top": {
+          "x": 176,
+          "y": 54,
+          "rotate": 10,
+          "fontSize": 45,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "汗颜苦笑": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#4F6BF0",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#192466",
+      "defaultText": "略显尴尬",
+      "slots": {
+        "top": {
+          "x": 146,
+          "y": 50,
+          "rotate": -10,
+          "fontSize": 45,
+          "curve": 0.13,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "天使纯良": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#F59E0B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C3100",
+      "defaultText": "我最乖了",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 46,
+          "rotate": -5,
+          "fontSize": 44,
+          "curve": 0.16,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 42,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "单眼眨眼": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF4D94",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#610D33",
+      "defaultText": "懂的都懂",
+      "slots": {
+        "top": {
+          "x": 150,
+          "y": 50,
+          "rotate": -10,
+          "fontSize": 46,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "调皮吐舌": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#EC407A",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C0E2B",
+      "defaultText": "略略略！",
+      "slots": {
+        "top": {
+          "x": 168,
+          "y": 50,
+          "rotate": 11,
+          "fontSize": 46,
+          "curve": 0.16,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "流口水": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF5E7E",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5E1124",
+      "defaultText": "馋哭了！",
+      "slots": {
+        "top": {
+          "x": 154,
+          "y": 48,
+          "rotate": -9,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "双眼爱心": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF3B8D",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5E0D32",
+      "defaultText": "超喜欢！",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 46,
+          "rotate": -7,
+          "fontSize": 46,
+          "curve": 0.16,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "飞吻比心": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF4D94",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#610D33",
+      "defaultText": "爱你哟！",
+      "slots": {
+        "top": {
+          "x": 172,
+          "y": 48,
+          "rotate": 9,
+          "fontSize": 46,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "幸福被宠": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF5C8D",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#61102E",
+      "defaultText": "贴贴抱抱",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 48,
+          "rotate": -6,
+          "fontSize": 46,
+          "curve": 0.16,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "从容装酷": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#3742FA",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#12165C",
+      "defaultText": "轻松拿捏",
+      "slots": {
+        "top": {
+          "x": 150,
+          "y": 55,
+          "rotate": -9,
+          "fontSize": 45,
+          "curve": 0.08,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "歪嘴坏笑": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#8B3DFF",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2E0F66",
+      "defaultText": "并不简单",
+      "slots": {
+        "top": {
+          "x": 148,
+          "y": 54,
+          "rotate": -10,
+          "fontSize": 45,
+          "curve": 0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "面瘫无语": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#5352ED",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#1B1A61",
+      "defaultText": "就这……",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 56,
+          "rotate": -3,
+          "fontSize": 46,
+          "curve": 0.04,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 56,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "大翻白眼": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#C2185B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#4A0724",
+      "defaultText": "懒得理你",
+      "slots": {
+        "top": {
+          "x": 174,
+          "y": 50,
+          "rotate": 10,
+          "fontSize": 46,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "斜嘴角纠结": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#4F46E5",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#1E1B59",
+      "defaultText": "有点难办",
+      "slots": {
+        "top": {
+          "x": 152,
+          "y": 50,
+          "rotate": -8,
+          "fontSize": 45,
+          "curve": 0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "惊恐倒吸凉气": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#0284C7",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#0B2E4F",
+      "defaultText": "救命啊！",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 54,
+          "rotate": 8,
+          "fontSize": 48,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 58,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 46,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "痛苦抓狂": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#4361EE",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#162066",
+      "defaultText": "崩溃了！",
+      "slots": {
+        "top": {
+          "x": 152,
+          "y": 48,
+          "rotate": -13,
+          "fontSize": 47,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 45,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "垂头丧气": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#4A72B8",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#192B52",
+      "defaultText": "好难过…",
+      "slots": {
+        "top": {
+          "x": 172,
+          "y": 54,
+          "rotate": 7,
+          "fontSize": 44,
+          "curve": 0.08,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 58,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 42,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "红脸暴怒": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#E5243B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#540812",
+      "defaultText": "红温了！",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 48,
+          "rotate": -7,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "傲娇喷气": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#EA384C",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#570A16",
+      "defaultText": "哼不理你",
+      "slots": {
+        "top": {
+          "x": 166,
+          "y": 50,
+          "rotate": 11,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "嘴巴贴乱码": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#DC2626",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#520909",
+      "defaultText": "口吐芬芳",
+      "slots": {
+        "top": {
+          "x": 168,
+          "y": 54,
+          "rotate": -9,
+          "fontSize": 45,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "崩溃大哭": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#3B82F6",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#152D6B",
+      "defaultText": "呜呜呜！",
+      "slots": {
+        "top": {
+          "x": 148,
+          "y": 50,
+          "rotate": -10,
+          "fontSize": 47,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 45,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "软萌委屈": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#D946EF",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#520D61",
+      "defaultText": "求安慰…",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 54,
+          "rotate": -6,
+          "fontSize": 45,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 58,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "含泪微笑": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#5B6EF5",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#1C2366",
+      "defaultText": "我没事的",
+      "slots": {
+        "top": {
+          "x": 166,
+          "y": 50,
+          "rotate": 7,
+          "fontSize": 45,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "休眠待机": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#6366F1",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#232466",
+      "defaultText": "晚安好梦",
+      "slots": {
+        "top": {
+          "x": 176,
+          "y": 54,
+          "rotate": 9,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 54,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "大打哈欠": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#7C5CFF",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2A1A61",
+      "defaultText": "好困呀…",
+      "slots": {
+        "top": {
+          "x": 168,
+          "y": 50,
+          "rotate": 8,
+          "fontSize": 45,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "震惊呆滞": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF453A",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C0E0A",
+      "defaultText": "大震惊！",
+      "slots": {
+        "top": {
+          "x": 142,
+          "y": 48,
+          "rotate": -12,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "目瞪口呆": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#7C3AED",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2C0E63",
+      "defaultText": "啊？？？",
+      "slots": {
+        "top": {
+          "x": 174,
+          "y": 48,
+          "rotate": 10,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "脑洞大开": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#7B4DFF",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2D1B4E",
+      "defaultText": "脑洞炸了",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 47,
+          "rotate": -7,
+          "fontSize": 44,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 42,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "深度思考": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#2563EB",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#13245C",
+      "defaultText": "让我想想",
+      "slots": {
+        "top": {
+          "x": 148,
+          "y": 50,
+          "rotate": -9,
+          "fontSize": 45,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "单边挑眉": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#4F46E5",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#1E1B59",
+      "defaultText": "嗯？是吗",
+      "slots": {
+        "top": {
+          "x": 166,
+          "y": 50,
+          "rotate": 9,
+          "fontSize": 45,
+          "curve": 0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "单片眼镜": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#0D9488",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#093D38",
+      "defaultText": "这里有坑",
+      "slots": {
+        "top": {
+          "x": 174,
+          "y": 48,
+          "rotate": 8,
+          "fontSize": 45,
+          "curve": 0.11,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "蚊香眼": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#C026D3",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#4F0A59",
+      "defaultText": "转晕了！",
+      "slots": {
+        "top": {
+          "x": 170,
+          "y": 54,
+          "rotate": 11,
+          "fontSize": 45,
+          "curve": 0.16,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "虚线隐身": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#8B5CF6",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#31186B",
+      "defaultText": "悄悄溜走",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 50,
+          "rotate": -7,
+          "fontSize": 46,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "融化一滩": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#A855F7",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#3D1066",
+      "defaultText": "彻底摆烂",
+      "slots": {
+        "top": {
+          "x": 156,
+          "y": 58,
+          "rotate": -10,
+          "fontSize": 48,
+          "curve": 0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 54,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 46,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "长叹一口气": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#0EA5E9",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#0B3857",
+      "defaultText": "呼——稳了",
+      "slots": {
+        "top": {
+          "x": 168,
+          "y": 50,
+          "rotate": 7,
+          "fontSize": 45,
+          "curve": 0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "双眼放星": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#F59E0B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C3100",
+      "defaultText": "太绝啦！",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 48,
+          "rotate": -8,
+          "fontSize": 47,
+          "curve": 0.17,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 45,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "双颊爆红": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF3D7F",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5E0B2B",
+      "defaultText": "害羞了啦",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 48,
+          "rotate": -7,
+          "fontSize": 44,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 42,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "龇牙咧嘴": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#3B82F6",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#142B66",
+      "defaultText": "好险好险",
+      "slots": {
+        "top": {
+          "x": 152,
+          "y": 50,
+          "rotate": -9,
+          "fontSize": 46,
+          "curve": 0.11,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "大小眼发癫": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#E11D8F",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#590838",
+      "defaultText": "精神良好",
+      "slots": {
+        "top": {
+          "x": 154,
+          "y": 54,
+          "rotate": -11,
+          "fontSize": 45,
+          "curve": 0.17,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "捂嘴噗嗤": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#F43F8E",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5E0E35",
+      "defaultText": "偷乐中…",
+      "slots": {
+        "top": {
+          "x": 150,
+          "y": 50,
+          "rotate": -10,
+          "fontSize": 45,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "食指抵唇": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#6366F1",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#222466",
+      "defaultText": "嘘——保密",
+      "slots": {
+        "top": {
+          "x": 146,
+          "y": 50,
+          "rotate": -9,
+          "fontSize": 45,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "恶心反胃": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#16A34A",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#09421E",
+      "defaultText": "yue了！",
+      "slots": {
+        "top": {
+          "x": 148,
+          "y": 48,
+          "rotate": -11,
+          "fontSize": 46,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 36,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "见钱眼开": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#10B981",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#064E3B",
+      "defaultText": "发财啦！",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 48,
+          "rotate": -8,
+          "fontSize": 47,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 45,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "欢庆派对": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF6B2B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C1B00",
+      "defaultText": "完结撒花",
+      "slots": {
+        "top": {
+          "x": 176,
+          "y": 53,
+          "rotate": 9,
+          "fontSize": 45,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "微醺恍惚": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#A855F7",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#3E0F66",
+      "defaultText": "微醺上头",
+      "slots": {
+        "top": {
+          "x": 168,
+          "y": 55,
+          "rotate": 10,
+          "fontSize": 45,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "热到融化": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF4D29",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C1204",
+      "defaultText": "显卡冒烟",
+      "slots": {
+        "top": {
+          "x": 156,
+          "y": 48,
+          "rotate": -9,
+          "fontSize": 46,
+          "curve": 0.13,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "冷到结冰": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#0EA5E9",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#0B3957",
+      "defaultText": "心拔凉…",
+      "slots": {
+        "top": {
+          "x": 164,
+          "y": 46,
+          "rotate": 7,
+          "fontSize": 46,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "举手敬礼": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF6B35",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5A1800",
+      "defaultText": "收到安排",
+      "slots": {
+        "top": {
+          "x": 170,
+          "y": 48,
+          "rotate": -8,
+          "fontSize": 46,
+          "curve": 0.13,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "指缝偷看": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#F43F8E",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5E0E35",
+      "defaultText": "暗中观察",
+      "slots": {
+        "top": {
+          "x": 154,
+          "y": 48,
+          "rotate": -9,
+          "fontSize": 45,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "左右狂晃": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#9333EA",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#360D61",
+      "defaultText": "高频震动",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 53,
+          "rotate": 10,
+          "fontSize": 45,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "张臂求抱": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF4D94",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#610D33",
+      "defaultText": "求抱抱！",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 48,
+          "rotate": -6,
+          "fontSize": 47,
+          "curve": 0.17,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 45,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "上下颠倒": {
+      "canvasMode": "cutout",
+      "defaultSlot": "bottom",
+      "color": "#8B3DFF",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2E0F66",
+      "defaultText": "倒反天罡",
+      "slots": {
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 8,
+          "fontSize": 47,
+          "curve": -0.15,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 8,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "top": {
+          "x": 160,
+          "y": 50,
+          "rotate": -6,
+          "fontSize": 44,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "负伤病号": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#3B82F6",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#142D6B",
+      "defaultText": "需要抢救",
+      "slots": {
+        "top": {
+          "x": 164,
+          "y": 48,
+          "rotate": -8,
+          "fontSize": 46,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "摇头摇手": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#EF4444",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C0E0E",
+      "defaultText": "达咩不行",
+      "slots": {
+        "top": {
+          "x": 160,
+          "y": 52,
+          "rotate": -8,
+          "fontSize": 45,
+          "curve": 0.14,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "上下点头": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#FF6B2B",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#5C1B00",
+      "defaultText": "没毛病！",
+      "slots": {
+        "top": {
+          "x": 170,
+          "y": 48,
+          "rotate": 9,
+          "fontSize": 47,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 45,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "皮诺曹长鼻": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#EA580C",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#591D04",
+      "defaultText": "我没撒谎",
+      "slots": {
+        "top": {
+          "x": 172,
+          "y": 48,
+          "rotate": 9,
+          "fontSize": 45,
+          "curve": 0.13,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 28,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "大胡子假面": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#0D9488",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#083D38",
+      "defaultText": "假装路过",
+      "slots": {
+        "top": {
+          "x": 150,
+          "y": 54,
+          "rotate": -9,
+          "fontSize": 45,
+          "curve": 0.12,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 62,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "极客学霸": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#2563EB",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#13245C",
+      "defaultText": "根据计算",
+      "slots": {
+        "top": {
+          "x": 158,
+          "y": 50,
+          "rotate": -8,
+          "fontSize": 46,
+          "curve": 0.11,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 32,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "双子宇航": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#3B82F6",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#122666",
+      "defaultText": "星辰大海",
+      "slots": {
+        "top": {
+          "x": 164,
+          "y": 49,
+          "rotate": -7,
+          "fontSize": 45,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 64,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 43,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 30,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    },
+    "极光孪星": {
+      "canvasMode": "cutout",
+      "defaultSlot": "top",
+      "color": "#7C3AED",
+      "strokeColor": "#FFFFFF",
+      "outerStrokeColor": "#2E1065",
+      "defaultText": "基咪本咪",
+      "slots": {
+        "top": {
+          "x": 152,
+          "y": 48,
+          "rotate": -8,
+          "fontSize": 46,
+          "curve": 0.15,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 60,
+          "imageSize": 256,
+          "preferLines": [
+            1
+          ]
+        },
+        "bottom": {
+          "x": 160,
+          "y": 266,
+          "rotate": 0,
+          "fontSize": 44,
+          "curve": -0.1,
+          "align": "center",
+          "imageX": 34,
+          "imageY": 14,
+          "imageSize": 252,
+          "preferLines": [
+            2
+          ]
+        }
+      }
+    }
+  }
+}
