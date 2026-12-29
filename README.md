@@ -23,7 +23,8 @@
   <a href="#-致谢与开源许可">致谢</a>
 </p>
 
-<img width="591" height="122" alt="Antigravity_HEHCbU67ni" src="https://github.com/user-attachments/assets/3bb36e0e-aed3-4b80-ac6e-9adb0b576fef" />
+<img width="1920" height="1080" alt="agy-meme-v1-cover-16x9" src="https://github.com/user-attachments/assets/65b8a8f2-9eca-4238-bde8-5daef7c2515e" />
+
 
 <br />
 
