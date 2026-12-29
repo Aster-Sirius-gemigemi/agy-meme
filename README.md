@@ -111,7 +111,8 @@
 在聊天中说「打开 agy-meme 图库」，或从会话侧栏菜单打开 **「🐱 表情图库」** 即可搜索、管理与复制暗号。安装桌面底栏补丁后，还可直接从输入框旁的 🐱 按钮一键发图：
 
 <div align="center">
-  <img width="1026" height="801" alt="Library Panel" src="https://github.com/user-attachments/assets/4d5a8c34-1f24-4960-8f2b-896959a5e800" />
+ <img width="921" height="1040" alt="image" src="https://github.com/user-attachments/assets/5a00b5aa-11d4-4352-ad32-2a3aac5312fe" />
+
 </div>
 
 <br />
