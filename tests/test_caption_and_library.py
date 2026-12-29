@@ -336,12 +336,12 @@ class CaptionAndLibraryTests(unittest.TestCase):
         import server
         from PIL import ImageDraw
 
-        # Build a 2x2 white-background sheet with colored circles (including an inner white highlight dot)
-        sheet = Image.new("RGB", (400, 400), (255, 255, 255))
+        # Build an OFF-CENTER 2x2 white-background sheet with huge asymmetric margin & uneven row spacing
+        sheet = Image.new("RGB", (500, 500), (255, 255, 255))
         draw = ImageDraw.Draw(sheet)
         colors = [(220, 60, 120), (60, 140, 220), (80, 190, 90), (230, 150, 40)]
-        for idx, (cx, cy) in enumerate([(100, 100), (300, 100), (100, 300), (300, 300)]):
-            draw.ellipse((cx - 60, cy - 60, cx + 60, cy + 60), fill=colors[idx])
+        for idx, (cx, cy) in enumerate([(140, 110), (310, 110), (190, 350), (380, 350)]):
+            draw.ellipse((cx - 55, cy - 55, cx + 55, cy + 55), fill=colors[idx])
             draw.ellipse((cx - 12, cy - 12, cx + 12, cy + 12), fill=(255, 255, 255))
         buf = io.BytesIO()
         sheet.save(buf, format="PNG")

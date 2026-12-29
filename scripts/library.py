@@ -2171,6 +2171,38 @@ def _strip_edge_solid_bg(rgba_img, tolerance: int = 34):
     return out
 
 
+def _find_valley_cuts(density: list[int], count: int) -> list[int]:
+    """Find `count + 1` cut coordinates along a 1D pixel-density profile by snapping to empty valleys."""
+    n = len(density)
+    if count <= 1 or n <= count:
+        return [0, n]
+    cuts = [0]
+    for i in range(1, count):
+        ideal = int(round(i * n / count))
+        radius = max(2, int(round((n / count) * 0.38)))
+        lo = max(cuts[-1] + 2, ideal - radius)
+        hi = min(n - 2, ideal + radius)
+        if lo >= hi:
+            cuts.append(ideal)
+            continue
+        # Score each candidate by local 3-px density average + tiny tie-breaker towards ideal center
+        best_pos = ideal
+        best_score = float("inf")
+        for x in range(lo, hi + 1):
+            local = density[x]
+            if x > 0:
+                local += density[x - 1]
+            if x + 1 < n:
+                local += density[x + 1]
+            score = local * 1000.0 + abs(x - ideal) * 0.1
+            if score < best_score:
+                best_score = score
+                best_pos = x
+        cuts.append(best_pos)
+    cuts.append(n)
+    return cuts
+
+
 def slice_sticker_sheet(
     db: sqlite3.Connection,
     image_bytes: bytes,
@@ -2202,6 +2234,24 @@ def slice_sticker_sheet(
     if sw < c_cnt * 32 or sh < r_cnt * 32:
         raise ValueError("整板图片分辨率过低，无法清晰切分")
 
+    # 1. Strip outer solid background on the full sheet first, then trim outer margin
+    if remove_bg:
+        sheet = _strip_edge_solid_bg(sheet)
+    outer_box = sheet.getbbox()
+    if not outer_box:
+        raise ValueError("整板图片为空白，无法切分")
+    sheet = sheet.crop(outer_box)
+    sw, sh = sheet.size
+
+    # 2. Compute horizontal projection (row density) to snap row cuts to real blank valleys
+    alpha = sheet.getchannel("A")
+    alpha_bytes = alpha.tobytes()
+    row_density = [
+        sum(1 for b in alpha_bytes[y * sw : (y + 1) * sw] if b > 24)
+        for y in range(sh)
+    ]
+    row_cuts = _find_valley_cuts(row_density, r_cnt)
+
     meta_list = items if isinstance(items, list) else []
     added = 0
     saved_names: list[str] = []
@@ -2209,12 +2259,31 @@ def slice_sticker_sheet(
     prefix = re.sub(r"[:\[\]\s\x00-\x1f]+", "_", clean_pack).strip("_")[:14]
 
     for ry in range(r_cnt):
-        y0 = int(round(ry * sh / r_cnt))
-        y1 = int(round((ry + 1) * sh / r_cnt))
+        y0, y1 = row_cuts[ry], row_cuts[ry + 1]
+        if y1 - y0 < 8:
+            idx += c_cnt
+            continue
+        row_strip = sheet.crop((0, y0, sw, y1))
+        # Trim left/right blank margins per row so misaligned rows still split cleanly
+        rb = row_strip.getbbox()
+        if not rb:
+            idx += c_cnt
+            continue
+        row_strip = row_strip.crop((rb[0], 0, rb[2], row_strip.height))
+        rw, rh = row_strip.size
+        r_alpha = row_strip.getchannel("A").tobytes()
+        col_density = [
+            sum(1 for y in range(rh) if r_alpha[y * rw + x] > 24)
+            for x in range(rw)
+        ]
+        col_cuts = _find_valley_cuts(col_density, c_cnt)
+
         for cx in range(c_cnt):
-            x0 = int(round(cx * sw / c_cnt))
-            x1 = int(round((cx + 1) * sw / c_cnt))
-            cell = sheet.crop((x0, y0, x1, y1))
+            x0, x1 = col_cuts[cx], col_cuts[cx + 1]
+            if x1 - x0 < 8:
+                idx += 1
+                continue
+            cell = row_strip.crop((x0, 0, x1, rh))
             if remove_bg:
                 cell = _strip_edge_solid_bg(cell)
             bbox = cell.getbbox()
