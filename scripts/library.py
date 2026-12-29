@@ -2102,3 +2102,163 @@ def check_update(force: bool = False) -> dict:
         "url": "https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest",
         "notes": "",
     }
+
+
+def _strip_edge_solid_bg(rgba_img, tolerance: int = 34):
+    """Remove solid background connected to the outer border without harming inner highlights."""
+    from collections import deque
+
+    w, h = rgba_img.size
+    if w < 4 or h < 4:
+        return rgba_img
+    px = rgba_img.load()
+    corners = [px[0, 0], px[w - 1, 0], px[0, h - 1], px[w - 1, h - 1]]
+    if any(c[3] < 200 for c in corners):
+        return rgba_img
+
+    bg_r = sum(c[0] for c in corners) // 4
+    bg_g = sum(c[1] for c in corners) // 4
+    bg_b = sum(c[2] for c in corners) // 4
+    if any(max(abs(c[0] - bg_r), abs(c[1] - bg_g), abs(c[2] - bg_b)) > tolerance for c in corners):
+        return rgba_img
+
+    out = rgba_img.copy()
+    opx = out.load()
+    visited = bytearray(w * h)
+    q = deque()
+
+    def _dist(rgb) -> int:
+        return max(abs(rgb[0] - bg_r), abs(rgb[1] - bg_g), abs(rgb[2] - bg_b))
+
+    def _try_push(x: int, y: int):
+        idx = y * w + x
+        if visited[idx]:
+            return
+        r, g, b, a = opx[x, y]
+        if a == 0 or _dist((r, g, b)) <= tolerance:
+            visited[idx] = 1
+            q.append((x, y))
+
+    for x in range(w):
+        _try_push(x, 0)
+        _try_push(x, h - 1)
+    for y in range(h):
+        _try_push(0, y)
+        _try_push(w - 1, y)
+
+    soft_tol = tolerance + 18
+    while q:
+        x, y = q.popleft()
+        opx[x, y] = (0, 0, 0, 0)
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                idx = ny * w + nx
+                if visited[idx]:
+                    continue
+                r, g, b, a = opx[nx, ny]
+                if a == 0:
+                    visited[idx] = 1
+                    q.append((nx, ny))
+                else:
+                    d = _dist((r, g, b))
+                    if d <= tolerance:
+                        visited[idx] = 1
+                        q.append((nx, ny))
+                    elif d <= soft_tol:
+                        visited[idx] = 1
+                        ratio = (d - tolerance) / max(1, soft_tol - tolerance)
+                        opx[nx, ny] = (r, g, b, int(a * ratio))
+    return out
+
+
+def slice_sticker_sheet(
+    db: sqlite3.Connection,
+    image_bytes: bytes,
+    rows_count: int,
+    cols_count: int,
+    pack_name: str,
+    items: list[dict] | None = None,
+    remove_bg: bool = True,
+    target_size: int = 256,
+) -> dict:
+    try:
+        from PIL import Image, ImageOps
+    except ImportError as err:
+        raise RuntimeError("整板切图需要安装 Pillow（请先运行安装脚本或手动安装 pillow）") from err
+
+    r_cnt = int(rows_count)
+    c_cnt = int(cols_count)
+    if not (1 <= r_cnt <= 8 and 1 <= c_cnt <= 8):
+        raise ValueError("网格行数与列数需在 1 到 8 之间")
+    clean_pack = normalize_pack_name(pack_name)
+    if not clean_pack:
+        raise ValueError("请为新切出的图包填写一个名称")
+
+    image_type(image_bytes)
+    with Image.open(io.BytesIO(image_bytes)) as src:
+        sheet = ImageOps.exif_transpose(src).convert("RGBA")
+
+    sw, sh = sheet.size
+    if sw < c_cnt * 32 or sh < r_cnt * 32:
+        raise ValueError("整板图片分辨率过低，无法清晰切分")
+
+    meta_list = items if isinstance(items, list) else []
+    added = 0
+    saved_names: list[str] = []
+    idx = 0
+    prefix = re.sub(r"[:\[\]\s\x00-\x1f]+", "_", clean_pack).strip("_")[:14]
+
+    for ry in range(r_cnt):
+        y0 = int(round(ry * sh / r_cnt))
+        y1 = int(round((ry + 1) * sh / r_cnt))
+        for cx in range(c_cnt):
+            x0 = int(round(cx * sw / c_cnt))
+            x1 = int(round((cx + 1) * sw / c_cnt))
+            cell = sheet.crop((x0, y0, x1, y1))
+            if remove_bg:
+                cell = _strip_edge_solid_bg(cell)
+            bbox = cell.getbbox()
+            if not bbox:
+                idx += 1
+                continue
+            cropped = cell.crop(bbox)
+            cw, ch = cropped.size
+            if cw < 8 or ch < 8:
+                idx += 1
+                continue
+
+            pad = max(8, int(round(target_size * 0.06)))
+            inner = max(16, target_size - 2 * pad)
+            scale = min(inner / cw, inner / ch)
+            nw = max(1, int(round(cw * scale)))
+            nh = max(1, int(round(ch * scale)))
+            resized = cropped.resize((nw, nh), Image.Resampling.LANCZOS)
+            canvas = Image.new("RGBA", (target_size, target_size), (0, 0, 0, 0))
+            canvas.paste(resized, ((target_size - nw) // 2, (target_size - nh) // 2), resized)
+
+            out_buf = io.BytesIO()
+            canvas.save(out_buf, format="PNG", optimize=True)
+            cell_bytes = out_buf.getvalue()
+
+            meta = meta_list[idx] if idx < len(meta_list) and isinstance(meta_list[idx], dict) else {}
+            raw_name = str(meta.get("name") or f"表情{idx + 1:02d}").strip()
+            raw_name = re.sub(r"[:\[\]\s\x00-\x1f]+", "_", raw_name).strip("_") or f"表情{idx + 1:02d}"
+            cand_name = raw_name[:40]
+            if cand_name in BUILTIN or cand_name in CLAUDE_BUILTIN or db.execute("SELECT 1 FROM stickers WHERE name=?", (cand_name,)).fetchone():
+                cand_name = f"{prefix}_{raw_name}"[:40]
+            base_cand = cand_name
+            suffix_n = 2
+            while cand_name in BUILTIN or cand_name in CLAUDE_BUILTIN or db.execute("SELECT 1 FROM stickers WHERE name=?", (cand_name,)).fetchone():
+                cand_name = f"{base_cand[:36]}_{suffix_n}"
+                suffix_n += 1
+
+            cat = str(meta.get("category") or "自定义").strip() or "自定义"
+            kw = str(meta.get("keywords") or raw_name).strip()
+            if save(db, cand_name, cat, kw, cell_bytes, pack=clean_pack):
+                added += 1
+                saved_names.append(cand_name)
+            idx += 1
+
+    if added == 0:
+        raise ValueError("未能从整板图片中切出有效表情，请检查行列数或图片内容")
+    return dict(added=added, total=r_cnt * c_cnt, pack=display_pack_name(clean_pack), names=saved_names)

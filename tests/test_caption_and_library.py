@@ -331,6 +331,52 @@ class CaptionAndLibraryTests(unittest.TestCase):
             self.assertFalse(u["checked"])
             self.assertEqual(u["current"], library.current_version())
 
+    @unittest.skipIf(Image is None, "Pillow required for sheet slicing")
+    def test_workshop_slice_sheet_and_edge_bg_removal(self):
+        import server
+        from PIL import ImageDraw
+
+        # Build a 2x2 white-background sheet with colored circles (including an inner white highlight dot)
+        sheet = Image.new("RGB", (400, 400), (255, 255, 255))
+        draw = ImageDraw.Draw(sheet)
+        colors = [(220, 60, 120), (60, 140, 220), (80, 190, 90), (230, 150, 40)]
+        for idx, (cx, cy) in enumerate([(100, 100), (300, 100), (100, 300), (300, 300)]):
+            draw.ellipse((cx - 60, cy - 60, cx + 60, cy + 60), fill=colors[idx])
+            draw.ellipse((cx - 12, cy - 12, cx + 12, cy + 12), fill=(255, 255, 255))
+        buf = io.BytesIO()
+        sheet.save(buf, format="PNG")
+
+        items = [
+            {"name": "元气招手", "category": "测试", "keywords": "招手"},
+            {"name": "工坊二号", "category": "测试", "keywords": "开心"},
+            {"name": "工坊三号", "category": "测试", "keywords": "贴贴"},
+            {"name": "工坊四号", "category": "测试", "keywords": "比心"},
+        ]
+        res = server.invoke(
+            "slice_sheet_upload",
+            {
+                "image": base64.b64encode(buf.getvalue()).decode(),
+                "pack": "我的测试包",
+                "rows": 2,
+                "cols": 2,
+                "remove_bg": True,
+                "items": items,
+            },
+        )
+        self.assertEqual(res["added"], 4)
+        self.assertEqual(res["pack"], "我的测试包")
+        # Builtin collision "元气招手" should auto-prefix with pack name
+        self.assertTrue(res["names"][0].startswith("我的测试包_"))
+
+        # Verify output is 256x256 RGBA, outer corner is transparent, inner highlight stays opaque
+        info = server.invoke("get_sticker", {"name": res["names"][1]})
+        out_path = _reply_path(info["reply"])
+        with Image.open(out_path) as cell_im:
+            self.assertEqual(cell_im.size, (256, 256))
+            self.assertEqual(cell_im.mode, "RGBA")
+            self.assertEqual(cell_im.getpixel((0, 0))[3], 0)
+            self.assertEqual(cell_im.getpixel((128, 128))[3], 255)
+
 
 if __name__ == "__main__":
     unittest.main()

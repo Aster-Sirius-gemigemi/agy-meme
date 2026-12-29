@@ -32,6 +32,7 @@ from library import (
     save_settings,
     save_user_font,
     search_best,
+    slice_sticker_sheet,
     thumb,
     transaction,
     update_layout,
@@ -140,6 +141,30 @@ TOOLS = [
             "pack": {"type": "string", "description": "可选覆盖导入图包名"},
         },
     ),
+    tool(
+        "slice_sheet",
+        "将本地整板网格表情大图（如 4x4/3x3）自动切图、智能去纯色底并批量导入为独立自定义图包。",
+        required=["path", "pack"],
+        properties={
+            "path": {"type": "string", "description": "本地整板图片绝对路径"},
+            "pack": {"type": "string", "description": "新图包名称"},
+            "rows": {"type": "integer", "description": "网格行数（1-8，默认 4）"},
+            "cols": {"type": "integer", "description": "网格列数（1-8，默认 4）"},
+            "remove_bg": {"type": "boolean", "description": "是否自动去除外围纯色背景（默认 true，真透明图自动保留）"},
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "category": {"type": "string"},
+                        "keywords": {"type": "string"},
+                    },
+                },
+                "description": "可选按从左到右、从上到下顺序对应的表情名称/分类/关键词列表",
+            },
+        },
+    ),
     tool("list_ui", "选择器列表", ["query", "version"], meta=ui_only),
     tool("thumbnail", "获取指定表情的预览", ["name"], ["name"], meta=ui_only),
     tool(
@@ -195,6 +220,20 @@ TOOLS = [
         properties={
             "filename": {"type": "string"},
             "font": {"type": "string"},
+        },
+        meta=ui_only,
+    ),
+    tool(
+        "slice_sheet_upload",
+        "上传整板网格表情大图并切图入库为独立图包",
+        required=["image", "pack"],
+        properties={
+            "image": {"type": "string"},
+            "pack": {"type": "string"},
+            "rows": {"type": "integer"},
+            "cols": {"type": "integer"},
+            "remove_bg": {"type": "boolean"},
+            "items": {"type": "array", "items": {"type": "object"}},
         },
         meta=ui_only,
     ),
@@ -414,6 +453,18 @@ def invoke(name, a):
             saved_font = save_user_font(a["filename"], raw)
             updated = save_settings(custom_font=saved_font)
             return {**updated, "fonts": list_user_fonts()}
+        if name in ("slice_sheet", "slice_sheet_upload"):
+            raw = read_limited(a["path"], MAX_IMAGE) if name == "slice_sheet" else decode(a["image"], MAX_IMAGE)
+            with transaction(db):
+                return slice_sticker_sheet(
+                    db,
+                    raw,
+                    rows_count=int(a.get("rows") or 4),
+                    cols_count=int(a.get("cols") or 4),
+                    pack_name=a.get("pack", ""),
+                    items=a.get("items"),
+                    remove_bg=True if a.get("remove_bg") is None else bool(a.get("remove_bg")),
+                )
         raise ValueError("未知工具")
     finally:
         db.close()

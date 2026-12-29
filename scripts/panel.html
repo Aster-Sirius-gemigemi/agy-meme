@@ -48,12 +48,17 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
 .pack-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
 .update-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#7b4dff1f;border:1px solid #7b4dff66;font-size:12px}
 .update-banner a{color:inherit;font-weight:600;text-decoration:underline}
+.workshop-tip{padding:7px 9px;border-radius:7px;background:#7b4dff14;border:1px solid #7b4dff44;font-size:12px;line-height:1.5}
+textarea{font:inherit;color:inherit;border:1px solid #8886;border-radius:8px;padding:7px;background:transparent;width:100%;box-sizing:border-box;resize:vertical}
+.prompt-box{font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.45}
+.accent-btn{background:#7b4dff;color:#fff;border-color:#7b4dff;font-weight:600}
+.accent-btn:hover{background:#6a3be8}
 #removal{margin:6px 0;padding:8px;border:1px solid #8886;border-radius:8px}
 #removal button{margin-left:5px}
 </style>
 <div id="updateBanner" class="update-banner" hidden><span id="updateText"></span><span><a id="updateLink" href="https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest" target="_blank" rel="noopener">前往下载</a> <button id="dismissUpdate" type="button" class="card-btn">忽略</button></span></div>
 <header><input id="query" placeholder="搜索名称或关键词" aria-label="搜索"><select id="category" aria-label="分类"></select></header>
-<nav><button id="add" type="button">添加表情</button><button id="importBtn" type="button">导入图包</button><button id="exportBtn" type="button">导出当前图包</button><button id="checkUpdateBtn" type="button">检查更新</button></nav>
+<nav><button id="add" type="button">添加表情</button><button id="workshopBtn" type="button" class="accent-btn">✨ 造新图包</button><button id="importBtn" type="button">导入图包</button><button id="exportBtn" type="button">导出当前图包</button><button id="checkUpdateBtn" type="button">检查更新</button></nav>
 <section class="prefs-bar" aria-label="嵌字与字体设置">
   <div class="prefs-group">
     <span class="prefs-label">嵌字</span>
@@ -79,6 +84,69 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
 </section>
 <input hidden id="fontFile" type="file" accept=".ttf,.otf,.ttc,.otc">
 <input hidden id="zip" type="file" accept=".zip">
+<section id="workshop" class="panel-box" hidden>
+  <div class="panel-actions" style="justify-content:space-between">
+    <strong>✨ 表情包工坊（整板生成 + 自动切图入库）</strong>
+    <button id="closeWorkshop" type="button" class="card-btn">收起</button>
+  </div>
+  <div class="form-row">
+    <label>生图模型
+      <select id="wsEngine">
+        <option value="banana">Gemini (Nano Banana 2.1 / 3)</option>
+        <option value="gpt">GPT Image</option>
+      </select>
+    </label>
+    <label>网格规格
+      <select id="wsGrid">
+        <option value="4x4" selected>4×4（16 张，推荐）</option>
+        <option value="3x3">3×3（9 张）</option>
+        <option value="2x2">2×2（4 张）</option>
+        <option value="custom">自定义行列</option>
+      </select>
+    </label>
+    <label id="wsCustomDims" hidden>行 × 列
+      <span style="display:flex;gap:4px"><input id="wsRows" type="number" min="1" max="8" value="4" style="width:54px"><input id="wsCols" type="number" min="1" max="8" value="4" style="width:54px"></span>
+    </label>
+    <label>配字模式
+      <select id="wsTextMode">
+        <option value="none" selected>无字纯表情（推荐，可配合动态嵌字）</option>
+        <option value="inline">一步带字出图（手绘贴纸风）</option>
+        <option value="two_stage">两段式（先出无字纯图 → 再在图上加字）</option>
+      </select>
+    </label>
+  </div>
+  <div id="wsBananaTip" class="workshop-tip">
+    💡 <b>Nano Banana 提示</b>：也可以直接在聊天中调用 <b>AGY 内置额度</b> 免费出图（约 1K，4×4 每格刚好 256×256）；但去 <b>AI Studio 用赠金可以画 4K</b>（或 Google Flow 0 点数直出 2K 真透明底），效果更清晰！
+  </div>
+  <label>表情清单（每行一格，格式：<code>表情名 | 动作描述 | 贴纸短字</code>，可随意修改替换）
+    <textarea id="wsItems" rows="6" class="prompt-box"></textarea>
+  </label>
+  <label><span id="wsPrompt1Label">第 1 步 · 复制生图提示词（附带你的角色参考图发给模型）</span>
+    <textarea id="wsPrompt1" rows="6" class="prompt-box" readonly></textarea>
+  </label>
+  <div class="panel-actions">
+    <button id="wsCopyPrompt1" type="button">复制生图提示词</button>
+    <button id="wsResetItems" type="button">恢复默认 16 表情</button>
+  </div>
+  <div id="wsStage2Wrap" hidden>
+    <label>二阶段加字提示词（把刚生成的无字整板大图发给模型，只加手绘贴纸字不改人物）
+      <textarea id="wsPrompt2" rows="5" class="prompt-box" readonly></textarea>
+    </label>
+    <div class="panel-actions" style="margin-top:6px">
+      <button id="wsCopyPrompt2" type="button">复制二阶段加字提示词</button>
+    </div>
+  </div>
+  <hr style="width:100%;border:0;border-top:1px solid #8884;margin:4px 0">
+  <form id="wsSliceForm" style="display:grid;gap:8px">
+    <div><strong>第 2 步 · 上传整板大图，自动切图并建为独立图包</strong></div>
+    <div class="form-row">
+      <label>新图包名称<input id="wsPackName" maxlength="60" placeholder="例如：小猫新皮肤" required></label>
+      <label>选择整板大图<input id="wsSheetFile" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    </div>
+    <label class="check-opt"><input id="wsRemoveBg" type="checkbox" checked>自动去除外围纯色背景（原生真透明 PNG 会自动保留 Alpha）</label>
+    <div class="panel-actions"><button type="submit" class="accent-btn">一键切图并入库</button></div>
+  </form>
+</section>
 <form id="collect" class="panel-box" hidden>
   <div class="form-row">
     <label>原图<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
@@ -354,7 +422,117 @@ async function preview(file){
   return canvas.toDataURL('image/png').split(',')[1];
 }
 byId('query').oninput=byId('category').onchange=handle(draw);
-byId('add').onclick=()=>{const show=byId('collect').hidden;if(show){closeLayoutEditor();closeRemoval();}byId('collect').hidden=!show};
+byId('add').onclick=()=>{const show=byId('collect').hidden;if(show){closeLayoutEditor();closeRemoval();byId('workshop').hidden=true;}byId('collect').hidden=!show};
+const DEFAULT_WS_ITEMS=[
+  '元气招手 | 开心举手挥手打招呼，笑眼弯弯 | 哈喽',
+  '闭眼大笑 | 闭眼捧腹大笑，非常开心 | 哈哈哈',
+  '贴贴抱抱 | 张开双臂求抱抱，脸颊泛红冒爱心 | 贴贴',
+  '比心眨眼 | 单眼眨眼双手比心，俏皮可爱 | 比心',
+  '吃瓜看戏 | 捧着西瓜两眼放光吃瓜看戏 | 吃瓜',
+  '咸鱼躺平 | 懒洋洋趴着躺平放空，冒出Zzz | 躺平',
+  '熬夜加班 | 满头大汗狂敲键盘，眼神疲惫 | 加班中',
+  '暗中观察 | 躲在遮挡物后面只露出眼睛偷看 | 暗中观察',
+  '软萌委屈 | 眼泪汪汪撅嘴委屈求安慰 | 委屈',
+  '崩溃大哭 | 双手揉眼泪如瀑布崩溃大哭 | 呜呜呜',
+  '震惊呆滞 | 瞪大双眼张大嘴震惊呆滞 | 啊？！',
+  '深度思考 | 手托下巴歪头沉思，头顶问号 | 思考中',
+  '歪嘴坏笑 | 得意歪嘴坏笑，眼神狡黠 | 嘿嘿',
+  '红脸暴怒 | 鼓起脸颊生气冒蒸汽，叉腰暴怒 | 气死啦',
+  '面瘫无语 | 半眯死鱼眼面瘫无语，头上挂黑线 | 无语',
+  '晚安好梦 | 盖着小被子闭眼安睡，旁边有小月亮 | 晚安',
+];
+function getWsDims(){
+  const g=byId('wsGrid').value;
+  if(g==='4x4')return [4,4];
+  if(g==='3x3')return [3,3];
+  if(g==='2x2')return [2,2];
+  return [Math.max(1,Math.min(8,parseInt(byId('wsRows').value,10)||4)),Math.max(1,Math.min(8,parseInt(byId('wsCols').value,10)||4))];
+}
+function parseWsItems(){
+  const [r,c]=getWsDims(),total=r*c;
+  const lines=byId('wsItems').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const out=[];
+  for(let i=0;i<total;i++){
+    const raw=lines[i]||`表情${String(i+1).padStart(2,'0')} | 自由发挥可爱表情 | 好耶`;
+    const parts=raw.split(/[|｜]/).map(s=>s.trim());
+    const name=parts[0]||`表情${String(i+1).padStart(2,'0')}`;
+    const desc=parts[1]||name;
+    const caption=parts[2]||name;
+    out.push({name,desc,caption,category:'自定义',keywords:desc});
+  }
+  return out;
+}
+function refreshWorkshopPrompts(){
+  const engine=byId('wsEngine').value,textMode=byId('wsTextMode').value,[r,c]=getWsDims();
+  byId('wsCustomDims').hidden=byId('wsGrid').value!=='custom';
+  byId('wsBananaTip').hidden=engine!=='banana';
+  byId('wsStage2Wrap').hidden=textMode!=='two_stage';
+  byId('wsPrompt1Label').textContent=textMode==='two_stage'
+    ?'阶段一 · 复制无字纯图提示词（附带角色参考图先出纯表情板）'
+    :'第 1 步 · 复制生图提示词（附带你的角色参考图发给模型）';
+  const items=parseWsItems();
+  const listLines=items.map((it,i)=>{
+    const row=Math.floor(i/c)+1,col=(i%c)+1;
+    const cap=textMode==='inline'?`；贴纸文字：「${it.caption}」`:'';
+    return `(${row}行${col}列) ${it.name}：${it.desc}${cap}`;
+  }).join('\n');
+  const bgSpec=engine==='banana'
+    ?'背景要求：优先使用纯透明背景（若当前入口不支持透明通道，则使用绝对干净的纯白背景 #FFFFFF），不要画网格分割线、不要画阴影边框。'
+    :'背景要求：使用透明背景（transparent background）或绝对干净的纯白背景，不要画网格黑线，每个角色四周保留均匀留白，方便等分切图。';
+  const textSpec=textMode==='inline'
+    ?'文字要求：每格左上或顶部配上手绘感圆润双层描边短字（颜色与角色主色调呼应，白底粗描边+深色细外框），文字清晰无错字、绝不遮挡五官。'
+    :'文字要求：画面中绝对不要出现任何文字、字母、气泡字或水印，仅绘制纯净角色表情。';
+  const styleHead=engine==='banana'
+    ?`请参考上传的角色图，保持角色发型、发色、瞳色、服饰与画风高度一致，绘制一张严格 ${r}×${c} 等距网格排列的 Q 版二次元聊天表情包整板（共 ${r*c} 个独立大头/半身表情，人物居中且彼此留出清晰间距，不越界不重叠）。`
+    :`Based on the uploaded character reference, keep the exact character identity, hair, eyes, and outfit consistent. Create a clean ${r}x${c} evenly spaced grid sticker sheet (${r*c} distinct chibi stickers, centered in each cell with clear padding and no overlapping).`;
+  byId('wsPrompt1').value=`${styleHead}\n${bgSpec}\n${textSpec}\n\n请严格按从左到右、从上到下的顺序绘制以下 ${r*c} 个表情：\n${listLines}`;
+  const stage2Lines=items.map((it,i)=>`(${Math.floor(i/c)+1}行${(i%c)+1}列) 添加文字：「${it.caption}」`).join('\n');
+  byId('wsPrompt2').value=`请基于上传的这张 ${r}×${c} 无字表情包整板进行局部编辑：完整保留每个格子的角色画风、五官、姿势、构图与透明/纯白背景不变，仅在每个格子的左上角或顶部空位处，分别添加手绘感圆润双层描边贴纸文字（与角色同色系主色 + 干净纯白描边 + 深色细外框，绝不遮挡角色眼睛与面部）：\n${stage2Lines}`;
+}
+async function copyText(str,msg){
+  let ok=false;
+  try{await navigator.clipboard.writeText(str);ok=true}catch{}
+  if(!ok){const f=byId('copyField');f.hidden=false;f.value=str;f.select();ok=document.execCommand('copy');f.hidden=true;}
+  statusBox.textContent=ok?msg:'复制失败，请手动全选文本框复制。';
+}
+byId('wsItems').value=DEFAULT_WS_ITEMS.join('\n');
+refreshWorkshopPrompts();
+for(const id of ['wsEngine','wsGrid','wsRows','wsCols','wsTextMode','wsItems']){
+  byId(id).oninput=byId(id).onchange=refreshWorkshopPrompts;
+}
+byId('workshopBtn').onclick=()=>{
+  const show=byId('workshop').hidden;
+  if(show){closeLayoutEditor();closeRemoval();byId('collect').hidden=true;refreshWorkshopPrompts();}
+  byId('workshop').hidden=!show;
+};
+byId('closeWorkshop').onclick=()=>{byId('workshop').hidden=true};
+byId('wsResetItems').onclick=()=>{byId('wsItems').value=DEFAULT_WS_ITEMS.join('\n');refreshWorkshopPrompts();statusBox.textContent='已恢复默认 16 表情清单'};
+byId('wsCopyPrompt1').onclick=handle(()=>copyText(byId('wsPrompt1').value,'已复制生图提示词！直接粘贴并附上你的角色图即可生成。'));
+byId('wsCopyPrompt2').onclick=handle(()=>copyText(byId('wsPrompt2').value,'已复制二阶段加字提示词！附上刚生成的无字整板即可加手绘贴纸字。'));
+byId('wsSliceForm').onsubmit=handle(async e=>{
+  e.preventDefault();
+  const file=byId('wsSheetFile').files[0];if(!file)return;
+  if(file.size>16*1024*1024)throw Error('整板图片最大支持 16 MiB');
+  const pack=byId('wsPackName').value.trim();
+  if(!pack)throw Error('请填写新图包名称');
+  const [rows,cols]=getWsDims();
+  const items=parseWsItems().map(({name,category,keywords})=>({name,category,keywords}));
+  statusBox.textContent='正在自动切图并入库，请稍候…';
+  const res=await call('slice_sheet_upload',{
+    image:await base64(file),
+    pack,
+    rows,
+    cols,
+    remove_bg:byId('wsRemoveBg').checked,
+    items,
+  });
+  byId('wsSliceForm').reset();
+  byId('wsRemoveBg').checked=true;
+  byId('workshop').hidden=true;
+  selectedPack=res.pack||pack;
+  statusBox.textContent=`✨ 成功切出 ${res.added} 张表情，已建为独立图包「${selectedPack}」！`;
+  await refresh();
+});
 byId('cancelCollect').onclick=()=>{byId('collect').reset();syncCollectColorUI();byId('collect').hidden=true};
 byId('file').onchange=()=>{const f=byId('file').files[0];if(f)byId('nameInput').value=f.name.replace(/\.[^.]+$/,'').slice(0,40)};
 byId('collect').onsubmit=handle(async e=>{
