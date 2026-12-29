@@ -4,13 +4,19 @@ import {fileURLToPath} from 'node:url';
 
 const isWin = process.platform === 'win32';
 const script = fileURLToPath(new URL('./server.py', import.meta.url));
+const venvPythonw = isWin
+  ? fileURLToPath(new URL('../.venv/Scripts/pythonw.exe', import.meta.url))
+  : null;
 const venvPython = fileURLToPath(
   new URL(isWin ? '../.venv/Scripts/python.exe' : '../.venv/bin/python3', import.meta.url),
 );
 const fallbacks = isWin
   ? [['py', '-3'], ['python']]
   : [['python3'], ['/opt/homebrew/bin/python3'], ['/usr/local/bin/python3']];
-const runtimes = existsSync(venvPython) ? [[venvPython], ...fallbacks] : fallbacks;
+const venvRuntimes = [];
+if (venvPythonw && existsSync(venvPythonw)) venvRuntimes.push([venvPythonw]);
+if (existsSync(venvPython)) venvRuntimes.push([venvPython]);
+const runtimes = [...venvRuntimes, ...fallbacks];
 
 let currentChild = null;
 let terminating = false;
