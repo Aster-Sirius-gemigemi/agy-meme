@@ -49,6 +49,8 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
 .update-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#7b4dff1f;border:1px solid #7b4dff66;font-size:12px}
 .update-banner a{color:inherit;font-weight:600;text-decoration:underline}
 .workshop-tip{padding:7px 9px;border-radius:7px;background:#7b4dff14;border:1px solid #7b4dff44;font-size:12px;line-height:1.5}
+.form-stack{display:grid;gap:8px}
+.form-stack select,.form-stack input[type="text"],.form-stack input[type="file"]{width:100%;box-sizing:border-box}
 textarea{font:inherit;color:inherit;border:1px solid #8886;border-radius:8px;padding:7px;background:transparent;width:100%;box-sizing:border-box;resize:vertical}
 .prompt-box{font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.45}
 .accent-btn{background:#7b4dff;color:#fff;border-color:#7b4dff;font-weight:600}
@@ -89,7 +91,7 @@ textarea{font:inherit;color:inherit;border:1px solid #8886;border-radius:8px;pad
     <strong>✨ 表情包工坊（整板生成 + 自动切图入库）</strong>
     <button id="closeWorkshop" type="button" class="card-btn">收起</button>
   </div>
-  <div class="form-row">
+  <div class="form-stack">
     <label>生图模型
       <select id="wsEngine">
         <option value="banana">Gemini (Nano Banana 2.1 / 3)</option>
@@ -105,7 +107,7 @@ textarea{font:inherit;color:inherit;border:1px solid #8886;border-radius:8px;pad
       </select>
     </label>
     <label id="wsCustomDims" hidden>行 × 列
-      <span style="display:flex;gap:4px"><input id="wsRows" type="number" min="1" max="8" value="4" style="width:54px"><input id="wsCols" type="number" min="1" max="8" value="4" style="width:54px"></span>
+      <span style="display:flex;gap:6px;align-items:center"><input id="wsRows" type="number" min="1" max="8" value="4" style="width:68px">×<input id="wsCols" type="number" min="1" max="8" value="4" style="width:68px"></span>
     </label>
     <label>配字模式
       <select id="wsTextMode">
@@ -139,8 +141,8 @@ textarea{font:inherit;color:inherit;border:1px solid #8886;border-radius:8px;pad
   <hr style="width:100%;border:0;border-top:1px solid #8884;margin:4px 0">
   <form id="wsSliceForm" style="display:grid;gap:8px">
     <div><strong>第 2 步 · 上传整板大图，自动切图并建为独立图包</strong></div>
-    <div class="form-row">
-      <label>新图包名称<input id="wsPackName" maxlength="60" placeholder="例如：小猫新皮肤" required></label>
+    <div class="form-stack">
+      <label>新图包名称<input id="wsPackName" type="text" maxlength="60" placeholder="例如：小猫新皮肤" required></label>
       <label>选择整板大图<input id="wsSheetFile" type="file" accept="image/png,image/jpeg,image/webp" required></label>
     </div>
     <label class="check-opt"><input id="wsRemoveBg" type="checkbox" checked>自动去除外围纯色背景（原生真透明 PNG 会自动保留 Alpha）</label>
