@@ -1704,3 +1704,116 @@ def import_pack(db: sqlite3.Connection, data: bytes) -> dict:
                 )
             )
         return dict(added=added, total=len(doc["stickers"]))
+
+
+CAPTION_MODES = ("off", "moderate", "always")
+MAX_FONT = 32 * 1024 * 1024
+VALID_FONT_EXTS = {".ttf", ".otf", ".ttc", ".otc"}
+_FONT_MAGICS = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"ttcf")
+
+
+def user_fonts_dir() -> Path:
+    d = data_dir() / "fonts"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _sanitize_font_filename(filename: str) -> str:
+    base = Path(str(filename or "").replace("\\", "/")).name.strip()
+    if not base or base in (".", ".."):
+        raise ValueError("无效的字体文件名")
+    ext = Path(base).suffix.lower()
+    if ext not in VALID_FONT_EXTS:
+        raise ValueError("仅支持 .ttf / .otf / .ttc / .otc 字体文件")
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", Path(base).stem).strip(" .")
+    if not stem:
+        stem = "custom-font"
+    return stem[:80] + ext
+
+
+def list_user_fonts() -> list[str]:
+    d = data_dir() / "fonts"
+    if not d.is_dir():
+        return []
+    out = []
+    for p in d.iterdir():
+        if p.is_file() and p.suffix.lower() in VALID_FONT_EXTS:
+            out.append(p.name)
+    out.sort(key=lambda s: s.casefold())
+    return out
+
+
+def resolve_user_font(filename: str | None) -> Path | None:
+    if not isinstance(filename, str) or not filename.strip():
+        return None
+    name = filename.strip()
+    if "/" in name or "\\" in name or name in (".", ".."):
+        return None
+    d = data_dir() / "fonts"
+    if not d.is_dir():
+        return None
+    p = d / name
+    try:
+        resolved = p.resolve()
+        if resolved.parent != d.resolve():
+            return None
+    except OSError:
+        return None
+    if not resolved.is_file() or resolved.suffix.lower() not in VALID_FONT_EXTS:
+        return None
+    return resolved
+
+
+def save_user_font(filename: str, data: bytes) -> str:
+    if not data or len(data) < 12:
+        raise ValueError("字体文件为空或已损坏")
+    if len(data) > MAX_FONT:
+        raise ValueError("字体文件最大支持 32 MiB")
+    if not any(data.startswith(m) for m in _FONT_MAGICS):
+        raise ValueError("不支持的字体格式，请选择有效的 TTF/OTF/TTC 文件")
+    safe_name = _sanitize_font_filename(filename)
+    target = user_fonts_dir() / safe_name
+    atomic_write(target, data)
+    return safe_name
+
+
+def _settings_path() -> Path:
+    return data_dir() / "settings.json"
+
+
+def get_settings() -> dict:
+    mode = "moderate"
+    custom_font = ""
+    path = _settings_path()
+    if path.is_file():
+        try:
+            raw = json.loads(path.read_text("utf-8"))
+            if isinstance(raw, dict):
+                m = raw.get("caption_mode")
+                if m in CAPTION_MODES:
+                    mode = m
+                cf = raw.get("custom_font")
+                if isinstance(cf, str) and resolve_user_font(cf) is not None:
+                    custom_font = cf.strip()
+        except Exception:
+            pass
+    return {"caption_mode": mode, "custom_font": custom_font}
+
+
+def save_settings(caption_mode: str | None = None, custom_font: str | None = None) -> dict:
+    cur = get_settings()
+    if caption_mode is not None:
+        m = str(caption_mode).strip().lower()
+        if m not in CAPTION_MODES:
+            raise ValueError("caption_mode 仅支持 off / moderate / always")
+        cur["caption_mode"] = m
+    if custom_font is not None:
+        cf = str(custom_font).strip()
+        if not cf:
+            cur["custom_font"] = ""
+        else:
+            if resolve_user_font(cf) is None:
+                raise ValueError(f"未找到已导入的字体：{cf}")
+            cur["custom_font"] = cf
+    atomic_write(_settings_path(), json.dumps(cur, ensure_ascii=False, indent=2).encode("utf-8"))
+    return cur

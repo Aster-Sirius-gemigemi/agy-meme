@@ -32,17 +32,19 @@ from library import (
     data_dir,
     generated_dir,
     get_layout,
+    get_settings,
     normalize_layout,
     normalize_name,
     prune_generated_cache,
     resolve_builtin_asset,
+    resolve_user_font,
     save,
     touch_cache_file,
     transaction,
     validate_save_name,
 )
 
-RENDERER_VERSION = "caption-v1"
+RENDERER_VERSION = "caption-v2"
 MAX_CAPTION_CHARS = 20
 SUPERSAMPLE = 3
 FULLBLEED_MAX_ASPECT = 2.2
@@ -351,7 +353,10 @@ def _select_ttc_face_index(font_path: Path) -> int:
 
 def _load_font_chain() -> tuple[list[Path], list[list]]:
     cfg_sig = _file_sig(FONTS_CONFIG)
-    if _fonts_cfg_cache["sig"] == cfg_sig and _fonts_cfg_cache["chain"] is not None:
+    custom_font_name = get_settings().get("custom_font", "")
+    custom_font_path = resolve_user_font(custom_font_name) if custom_font_name else None
+    cache_key = (cfg_sig, str(custom_font_path) if custom_font_path else "")
+    if _fonts_cfg_cache["sig"] == cache_key and _fonts_cfg_cache["chain"] is not None:
         chain = _fonts_cfg_cache["chain"]
         prev_sigs = _fonts_cfg_cache["sigs"]
         cur_sigs = [_file_sig(p) for p in chain]
@@ -359,6 +364,8 @@ def _load_font_chain() -> tuple[list[Path], list[list]]:
             return chain, _fonts_cfg_cache["fingerprint"]
 
     raw_candidates: list[Path] = []
+    if custom_font_path is not None:
+        raw_candidates.append(custom_font_path)
     if cfg_sig is not None:
         try:
             cfg = json.loads(FONTS_CONFIG.read_text("utf-8"))
@@ -406,7 +413,7 @@ def _load_font_chain() -> tuple[list[Path], list[list]]:
         for p, sig in zip(chain[:4], sigs[:4])
     ]
 
-    _fonts_cfg_cache["sig"] = cfg_sig
+    _fonts_cfg_cache["sig"] = cache_key
     _fonts_cfg_cache["chain"] = chain
     _fonts_cfg_cache["sigs"] = sigs
     _fonts_cfg_cache["fingerprint"] = fingerprint
@@ -987,35 +994,12 @@ def _render_text_patch(
 
     lo_w = max(1, hi_text.width // SUPERSAMPLE)
     lo_h = max(1, hi_text.height // SUPERSAMPLE)
-    lo_text = hi_text.resize((lo_w, lo_h), Image.Resampling.LANCZOS)
-    lo_outer = o_crop.resize((lo_w, lo_h), Image.Resampling.LANCZOS)
+    lo_rgba = hi_text.resize((lo_w, lo_h), Image.Resampling.LANCZOS)
 
-    # Compute drop-shadow GaussianBlur at 1x resolution and alpha-composite text over shadow
-    shadow_dx = 1
-    shadow_dy = 3
-    shadow_blur = 3
-    shadow_pad = shadow_blur * 3 + max(abs(shadow_dx), abs(shadow_dy)) + 2
-    out_w = lo_w + 2 * shadow_pad
-    out_h = lo_h + 2 * shadow_pad
-
-    padded_outer = Image.new("L", (out_w, out_h), 0)
-    padded_outer.paste(lo_outer, (shadow_pad, shadow_pad))
-    blurred = padded_outer.filter(ImageFilter.GaussianBlur(radius=shadow_blur))
-
-    shadow_mask = Image.new("L", (out_w, out_h), 0)
-    shadow_mask.paste(blurred, (shadow_dx, shadow_dy))
-    shadow_rgb = (outer_rgb[0] // 2, outer_rgb[1] // 2, outer_rgb[2] // 2)
-
-    lo_rgba = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-    lo_rgba = _apply_mask_layer(lo_rgba, shadow_mask, shadow_rgb, alpha=90)
-    text_canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
-    text_canvas.paste(lo_text, (shadow_pad, shadow_pad))
-    lo_rgba = Image.alpha_composite(lo_rgba, text_canvas)
-
-    vis_x0 = shadow_pad + (bx0 - crop_x0) / SUPERSAMPLE
-    vis_y0 = shadow_pad + (by0 - crop_y0) / SUPERSAMPLE
-    vis_x1 = shadow_pad + (bx1 - crop_x0) / SUPERSAMPLE
-    vis_y1 = shadow_pad + (by1 - crop_y0) / SUPERSAMPLE
+    vis_x0 = (bx0 - crop_x0) / SUPERSAMPLE
+    vis_y0 = (by0 - crop_y0) / SUPERSAMPLE
+    vis_x1 = (bx1 - crop_x0) / SUPERSAMPLE
+    vis_y1 = (by1 - crop_y0) / SUPERSAMPLE
 
     vis_w = vis_x1 - vis_x0
     vis_h = vis_y1 - vis_y0

@@ -32,11 +32,36 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
 .custom-card>button:first-child{width:100%}
 .card-actions{display:flex;justify-content:center;gap:3px}
 .card-btn{padding:2px 5px;font-size:11px;border-radius:6px}
+.prefs-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;padding:7px 9px;border:1px solid #8884;border-radius:8px;font-size:12px}
+.prefs-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.prefs-label{opacity:.8;white-space:nowrap}
+.seg-group{display:inline-flex;border:1px solid #8886;border-radius:7px;overflow:hidden}
+.seg-btn{border:0;border-radius:0;padding:4px 8px;font-size:12px;background:transparent}
+.seg-btn+.seg-btn{border-left:1px solid #8884}
+.seg-btn[aria-pressed="true"]{background:#7b4dff;color:#fff;font-weight:600}
+.font-select{padding:4px 7px;font-size:12px;max-width:170px}
+.font-btn{padding:4px 8px;font-size:12px}
 #removal{margin:6px 0;padding:8px;border:1px solid #8886;border-radius:8px}
 #removal button{margin-left:5px}
 </style>
 <header><input id="query" placeholder="搜索名称或关键词" aria-label="搜索"><select id="category" aria-label="分类"></select></header>
 <nav><button id="add" type="button">添加表情</button><button id="importBtn" type="button">导入图包</button><button id="exportBtn" type="button">导出个人图包</button></nav>
+<section class="prefs-bar" aria-label="嵌字与字体设置">
+  <div class="prefs-group">
+    <span class="prefs-label">嵌字</span>
+    <div id="captionModeGroup" class="seg-group" role="group" aria-label="嵌字强度">
+      <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">不嵌字</button>
+      <button type="button" class="seg-btn" data-mode="moderate" aria-pressed="true">适度</button>
+      <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">全开</button>
+    </div>
+  </div>
+  <div class="prefs-group">
+    <span class="prefs-label">字体</span>
+    <select id="fontSelect" class="font-select" aria-label="嵌字字体"><option value="">内置圆体</option></select>
+    <button id="importFontBtn" type="button" class="font-btn">+ 导入字体</button>
+  </div>
+</section>
+<input hidden id="fontFile" type="file" accept=".ttf,.otf,.ttc,.otc">
 <input hidden id="zip" type="file" accept=".zip">
 <form id="collect" class="panel-box" hidden>
   <div class="form-row">
@@ -289,11 +314,47 @@ byId('zip').onchange=handle(async e=>{
   const result=await call('import_upload',{zip:await base64(f)});statusBox.textContent='已导入 '+result.added+' 张';await refresh();
 });
 byId('exportBtn').onclick=handle(async()=>{const r=await call('export_pack');statusBox.textContent='已导出 '+r.count+' 张：'+r.path});
+const MODE_LABELS={off:'不嵌字（始终原图）',moderate:'适度嵌字',always:'每张都嵌字'};
+function applySettingsUI(s){
+  const mode=s?.caption_mode||'moderate';
+  for(const btn of document.querySelectorAll('#captionModeGroup .seg-btn')){
+    btn.setAttribute('aria-pressed',btn.dataset.mode===mode?'true':'false');
+  }
+  const sel=byId('fontSelect'),fonts=Array.isArray(s?.fonts)?s.fonts:[];
+  sel.replaceChildren(new Option('内置圆体',''),...fonts.map(f=>new Option(f.replace(/\.[^.]+$/,''),f)));
+  sel.value=fonts.includes(s?.custom_font)?s.custom_font:'';
+}
+async function loadSettings(){
+  const s=await call('get_settings');
+  applySettingsUI(s);
+}
+for(const btn of document.querySelectorAll('#captionModeGroup .seg-btn')){
+  btn.onclick=handle(async()=>{
+    const mode=btn.dataset.mode;
+    const s=await call('update_settings',{caption_mode:mode});
+    applySettingsUI(s);
+    statusBox.textContent='嵌字模式已切换为：'+(MODE_LABELS[mode]||mode);
+  });
+}
+byId('fontSelect').onchange=handle(async()=>{
+  const custom_font=byId('fontSelect').value;
+  const s=await call('update_settings',{custom_font});
+  applySettingsUI(s);
+  statusBox.textContent=custom_font?'当前字体：'+custom_font.replace(/\.[^.]+$/,''):'已切回内置圆体';
+});
+byId('importFontBtn').onclick=()=>byId('fontFile').click();
+byId('fontFile').onchange=handle(async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  if(f.size>32*1024*1024)throw Error('字体文件最大 32 MiB');
+  const s=await call('upload_font',{filename:f.name,font:await base64(f)});
+  applySettingsUI(s);
+  statusBox.textContent='已导入并启用字体：'+(s.custom_font||f.name).replace(/\.[^.]+$/,'');
+});
 handle(async()=>{
   await request('ui/initialize',{appInfo:{name:'agy-meme',version:'0.2.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
   parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');
-  await refresh();
-  window.addEventListener('focus',handle(()=>refresh(true)));
+  await Promise.all([refresh(),loadSettings()]);
+  window.addEventListener('focus',handle(()=>Promise.all([refresh(true),loadSettings()])));
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{});},2500);
 })();
 </script></html>

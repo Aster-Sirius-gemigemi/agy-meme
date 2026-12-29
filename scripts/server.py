@@ -4,6 +4,8 @@ import sys
 from compose import compose_sticker
 from library import (
     BUILTIN,
+    CAPTION_MODES,
+    MAX_FONT,
     MAX_IMAGE,
     MAX_PACK,
     ROOT,
@@ -12,12 +14,16 @@ from library import (
     connect,
     db_version,
     export_pack,
+    get_settings,
     import_pack,
+    list_user_fonts,
     lookup,
     normalize_name,
     read_limited,
     rows,
     save,
+    save_settings,
+    save_user_font,
     search_best,
     thumb,
     transaction,
@@ -47,7 +53,7 @@ TOOLS = [
             },
             "text": {
                 "type": "string",
-                "description": "留空发无字原图；非空则动态嵌字（仅限纯文字 2–8 字最佳，上限 20 字，严禁加任何 Emoji——不会显示且会被过滤，最多 1 处 \\n）",
+                "description": "默认留空发无字原图；仅在用户要求配字/斗图、或已开启每张都嵌字模式时传入纯文字短句（2–8 字最佳，上限 20 字，严禁加任何 Emoji，最多 1 处 \\n）",
             },
             "slot": {
                 "type": "string",
@@ -136,6 +142,26 @@ TOOLS = [
         meta=ui_only,
     ),
     tool("import_upload", "导入文件选择器选定的图包", ["zip"], ["zip"], meta=ui_only),
+    tool("get_settings", "读取嵌字档位与自定义字体设置", meta=ui_only),
+    tool(
+        "update_settings",
+        "更新嵌字档位或当前字体",
+        properties={
+            "caption_mode": {"type": "string", "enum": list(CAPTION_MODES)},
+            "custom_font": {"type": "string"},
+        },
+        meta=ui_only,
+    ),
+    tool(
+        "upload_font",
+        "导入本地字体文件并设为当前嵌字字体",
+        required=["filename", "font"],
+        properties={
+            "filename": {"type": "string"},
+            "font": {"type": "string"},
+        },
+        meta=ui_only,
+    ),
 ]
 
 
@@ -222,6 +248,11 @@ def _handle_sticker(db, a):
     else:
         raise ValueError("slot 必须是字符串")
 
+    settings = get_settings()
+    caption_mode = settings["caption_mode"]
+    if caption_mode == "off":
+        caption_text = ""
+
     if caption_text.strip():
         res = compose_sticker(db, matched, caption_text, slot=slot)
         return {"reply": res["reply"]}
@@ -234,6 +265,8 @@ def _handle_sticker(db, a):
             out["meaning"] = meaning
         else:
             out["original"] = info["original"]
+    if caption_mode == "always" and not is_token:
+        out["caption_hint"] = "用户已在图库开启「每张都嵌字」模式，下次调用 sticker 时可传入 2-8 字纯文字 text。"
     return out
 
 
@@ -314,6 +347,19 @@ def invoke(name, a):
             data = read_limited(a["path"], MAX_PACK) if name == "import_pack" else decode(a["zip"], MAX_PACK)
             with transaction(db):
                 return import_pack(db, data)
+        if name == "get_settings":
+            return {**get_settings(), "fonts": list_user_fonts()}
+        if name == "update_settings":
+            updated = save_settings(
+                caption_mode=a.get("caption_mode"),
+                custom_font=a.get("custom_font"),
+            )
+            return {**updated, "fonts": list_user_fonts()}
+        if name == "upload_font":
+            raw = decode(a["font"], MAX_FONT)
+            saved_font = save_user_font(a["filename"], raw)
+            updated = save_settings(custom_font=saved_font)
+            return {**updated, "fonts": list_user_fonts()}
         raise ValueError("未知工具")
     finally:
         db.close()

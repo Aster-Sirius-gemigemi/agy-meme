@@ -260,6 +260,37 @@ class CaptionAndLibraryTests(unittest.TestCase):
             setup.main("uninstall", plugins_dir=plugins_dir)
             self.assertFalse(target.exists())
 
+    def test_caption_mode_and_custom_font_settings(self):
+        import server
+
+        s0 = server.invoke("get_settings", {})
+        self.assertEqual(s0["caption_mode"], "moderate")
+        self.assertEqual(s0["custom_font"], "")
+        self.assertEqual(s0["fonts"], [])
+
+        s_off = server.invoke("update_settings", {"caption_mode": "off"})
+        self.assertEqual(s_off["caption_mode"], "off")
+        r_off = server.invoke("sticker", {"tag": "元气招手", "text": "不应嵌字"})
+        self.assertNotIn("generated", r_off["reply"])
+
+        s_all = server.invoke("update_settings", {"caption_mode": "always"})
+        self.assertEqual(s_all["caption_mode"], "always")
+        r_hint = server.invoke("sticker", {"tag": "元气招手"})
+        self.assertIn("caption_hint", r_hint)
+
+        font_bytes = (ROOT / "assets/fonts/ResourceHanRoundedCN-Heavy.ttf").read_bytes()
+        s_font = server.invoke(
+            "upload_font",
+            {"filename": "测试可爱体.ttf", "font": base64.b64encode(font_bytes).decode()},
+        )
+        self.assertEqual(s_font["custom_font"], "测试可爱体.ttf")
+        self.assertIn("测试可爱体.ttf", s_font["fonts"])
+
+        if Image is not None:
+            server.invoke("update_settings", {"caption_mode": "moderate"})
+            r_cap = server.invoke("sticker", {"tag": "元气招手", "text": "换字体啦"})
+            self.assertTrue(_reply_path(r_cap["reply"]).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
