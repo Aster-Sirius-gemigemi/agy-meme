@@ -37,16 +37,16 @@
 
 | 功能模块 | 亮点说明 |
 | :--- | :--- |
-| **省流暗号驱动** | 内置 64 张表情与带描述的自定义表情全程 **0 图片 Token 消耗**；单一常驻 MCP 入口 `sticker`，常驻 Schema Token 降低约 83%。 |
+| **多图包分级管理** | 内置 **哈基米（64 张）** + 可选 **Claude 大小姐（64 张）**，支持「未分类图包」与导入图包独立分包浏览、开关隐藏、按包导出/删除。 |
+| **省流暗号驱动** | 内置与带描述的自定义表情全程 **0 图片 Token 消耗**；单一常驻 MCP 入口 `sticker`，常驻 Schema Token 降低约 83%。 |
 | **三档嵌字 + 自定义字体** | 🐱 图库顶部内置 **不嵌字 / 适度 / 全开** 三档开关，支持导入本地 `.ttf / .otf / .ttc` 字体，自带圆润加粗与干净双层描边。 |
-| **桌面底栏 + 实时缩放** | 输入框旁挂载 🐱 选图按钮与气泡暗号渲染，弹窗底部内置 **`64px–280px` 实时大小滑块**，小屏大屏随心调。 |
-| **个人图库与分享** | 支持收藏自定义图片、可视化编辑多槽位排版、一键打包导出/导入 `.zip` 图包（最高 256 MiB / 2048 张）。 |
+| **桌面底栏 + 实时缩放 + 自动更新** | 输入框旁挂载 🐱 选图按钮（含**最近常用**分组）与 **`64px–280px` 实时大小滑块**；图库内置 GitHub 新版本更新提醒。 |
 
 ---
 
 ## 🚀 快速安装
 
-> 📦 **插件下载**：👉 **[点我前往 Releases 下载最新版（v0.2.0）](https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/tag/v0.2.0)**  
+> 📦 **插件下载**：👉 **[点我前往 Releases 下载最新版（自动指向 Latest）](https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest)**  
 > 环境要求：Python 3.8+ 与 Antigravity 桌面端（2.34.0 及以上，使用应用内置 Node 启动 MCP 服务）。
 
 新用户安装只需 **两步**：
@@ -66,15 +66,15 @@
 
 ---
 
-### 🎀 附赠：Claude 64 张表情扩展包
+### 🎀 内置可选：Claude 64 张表情包
 
-> 👉 **[点我下载 claude 64 张表情扩展包 (.zip)](https://github.com/user-attachments/files/35328852/claude_64_agy-meme_pack.zip)**
+`v0.3.0` 起已将 **64 张 Claude 大小姐表情直接内置为可选图包**！无需再单独下载压缩包，打开 🐱 图库顶部图包栏点击 **`内置 · Claude (64)` → 开启此内置包** 即可一键启用。
+
+*(仍保留独立 ZIP 供旧版用户下载：[claude_64_agy-meme_pack.zip](https://github.com/user-attachments/files/35328852/claude_64_agy-meme_pack.zip))*
 
 <div align="center">
   <img width="409" height="392" alt="Claude 64 stickers pack" src="https://github.com/user-attachments/assets/89c089e3-300c-4841-af72-10105487e60f" />
 </div>
-
-在 Antigravity 里用 Claude 大小姐的朋友可以顺手装上这套带暗号格式的扩展包：**完整下载后不要解压**，直接把压缩包拖进对话里说一句 *“帮我装到 agy-meme 里”*，或在 🐱 图库侧栏点 **「导入图包」** 即可。
 
 ---
 
@@ -121,7 +121,8 @@
   <img width="610" height="478" alt="Desktop Picker" src="https://github.com/user-attachments/assets/27a90b25-ef2d-470d-84f0-7a88c31822ef" />
 </div>
 
-- **实时显示大小调节**：点开底栏 🐱 猫头弹窗，最底部内置 **`显示大小` 滑块（`64px` – `280px`，默认 `136px`，支持一键重置）**。拖动滑块即可实时同步缩放聊天窗口中所有 AI 贴图与用户气泡表情，自动记忆设置，小屏笔记本和大屏显示器都能看清每一根猫毛！
+- **实时显示大小调节 + 最近常用**：点开底栏 🐱 猫头弹窗，顶部新增 **「最近」** 分组自动记住最近用过的 12 张表情；最底部内置 **`显示大小` 滑块（`64px` – `280px`，默认 `136px`，支持一键重置）**，拖动即可实时同步缩放聊天窗口中所有 AI 贴图与用户气泡表情。
+- **新版本自动检测提醒**：打开 🐱 图库时后台自动检测 GitHub Releases（24 小时缓存、离线静默不卡顿），也可随时点「检查更新」，发现新版会在顶部弹出下载横幅。
 
 ---
 

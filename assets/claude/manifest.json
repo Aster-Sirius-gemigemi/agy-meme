@@ -1,0 +1,450 @@
+[
+  {
+    "name": "claude_元气招手",
+    "file": "01_claude_元气招手_😄.png",
+    "emoji": "😄",
+    "category": "开心",
+    "keywords": "克劳德元气满满挥手打招呼、嗨、你好、早安"
+  },
+  {
+    "name": "claude_闭眼狂喜",
+    "file": "02_claude_闭眼狂喜_😆.png",
+    "emoji": "😆",
+    "category": "开心",
+    "keywords": "克劳德闭眼双手握拳开心大笑、太好笑了、狂喜"
+  },
+  {
+    "name": "claude_咧嘴露齿",
+    "file": "03_claude_咧嘴露齿_😁.png",
+    "emoji": "😁",
+    "category": "开心",
+    "keywords": "克劳德比耶咧嘴露齿笑、得意、嘿嘿、搞定"
+  },
+  {
+    "name": "claude_礼貌假笑",
+    "file": "04_claude_礼貌假笑_🙂.png",
+    "emoji": "🙂",
+    "category": "日常",
+    "keywords": "克劳德双手交叠端庄站姿礼貌微笑、优雅假笑、嗯嗯"
+  },
+  {
+    "name": "claude_满地打滚",
+    "file": "05_claude_满地打滚_🤣.png",
+    "emoji": "🤣",
+    "category": "开心",
+    "keywords": "克劳德捧腹闭眼大笑、笑死我了、爆笑、满地打滚"
+  },
+  {
+    "name": "claude_汗颜苦笑",
+    "file": "06_claude_汗颜苦笑_😅.png",
+    "emoji": "😅",
+    "category": "日常",
+    "keywords": "克劳德冒冷汗眨眼苦笑、尴尬又不失礼貌、擦汗"
+  },
+  {
+    "name": "claude_天使纯良",
+    "file": "07_claude_天使纯良_😇.png",
+    "emoji": "😇",
+    "category": "可爱",
+    "keywords": "克劳德头顶光环双手合十、天使纯良、无辜、乖巧"
+  },
+  {
+    "name": "claude_单眼Wink",
+    "file": "08_claude_单眼Wink_😉.png",
+    "emoji": "😉",
+    "category": "可爱",
+    "keywords": "克劳德单眼眨眼指脸颊放电、Wink、懂的都懂"
+  },
+  {
+    "name": "claude_调皮吐舌",
+    "file": "09_claude_调皮吐舌_😜.png",
+    "emoji": "😜",
+    "category": "可爱",
+    "keywords": "克劳德单眼眨眼调皮吐舌、略略略、俏皮鬼脸"
+  },
+  {
+    "name": "claude_馋嘴流口水",
+    "file": "10_claude_馋嘴流口水_🤤.png",
+    "emoji": "🤤",
+    "category": "搞怪",
+    "keywords": "克劳德拿着小叉子托腮流口水、馋了、想吃好吃的"
+  },
+  {
+    "name": "claude_双眼爱心",
+    "file": "11_claude_双眼爱心_😍.png",
+    "emoji": "😍",
+    "category": "可爱",
+    "keywords": "克劳德托腮双眼冒粉色爱心、超喜欢、心动崇拜"
+  },
+  {
+    "name": "claude_飞吻比心",
+    "file": "12_claude_飞吻比心_😘.png",
+    "emoji": "😘",
+    "category": "可爱",
+    "keywords": "克劳德眨眼送出粉色爱心飞吻、比心、啵啵、爱你"
+  },
+  {
+    "name": "claude_幸福被宠",
+    "file": "13_claude_幸福被宠_🥰.png",
+    "emoji": "🥰",
+    "category": "可爱",
+    "keywords": "克劳德闭眼微笑周围飘满小爱心、幸福被宠、暖心"
+  },
+  {
+    "name": "claude_从容装酷",
+    "file": "14_claude_从容装酷_😎.png",
+    "emoji": "😎",
+    "category": "日常",
+    "keywords": "克劳德戴墨镜抱臂从容装酷、拿捏、大佬气场"
+  },
+  {
+    "name": "claude_歪嘴坏笑",
+    "file": "15_claude_歪嘴坏笑_😏.png",
+    "emoji": "😏",
+    "category": "搞怪",
+    "keywords": "克劳德叉腰歪嘴坏笑、邪魅一笑、事情并不简单"
+  },
+  {
+    "name": "claude_面瘫无语",
+    "file": "16_claude_面瘫无语_😐.png",
+    "emoji": "😐",
+    "category": "日常",
+    "keywords": "克劳德豆豆眼直线嘴面瘫无语、沉默、无话可说"
+  },
+  {
+    "name": "claude_翻大白眼",
+    "file": "17_claude_翻大白眼_🙄.png",
+    "emoji": "🙄",
+    "category": "生气",
+    "keywords": "克劳德摆手大翻白眼、无语死了、嫌弃、就这"
+  },
+  {
+    "name": "claude_斜嘴角纠结",
+    "file": "18_claude_斜嘴角纠结_🫤.png",
+    "emoji": "🫤",
+    "category": "思考",
+    "keywords": "克劳德扶额波浪嘴纠结、嘶、有点难办、犯愁"
+  },
+  {
+    "name": "claude_惊恐骇然",
+    "file": "19_claude_惊恐骇然_😨.png",
+    "emoji": "😨",
+    "category": "难过",
+    "keywords": "克劳德脸发蓝瞳孔地震惊恐骇然、吓死我了、倒吸凉气"
+  },
+  {
+    "name": "claude_痛苦抓狂",
+    "file": "20_claude_痛苦抓狂_😫.png",
+    "emoji": "😫",
+    "category": "难过",
+    "keywords": "克劳德紧闭双眼流泪抱头抓狂、受不了了、崩溃"
+  },
+  {
+    "name": "claude_垂头丧气",
+    "file": "21_claude_垂头丧气_😞.png",
+    "emoji": "😞",
+    "category": "难过",
+    "keywords": "克劳德低头笼罩阴影垂头丧气、失落、委屈蹲墙角"
+  },
+  {
+    "name": "claude_红脸暴怒",
+    "file": "22_claude_红脸暴怒_😡.png",
+    "emoji": "😡",
+    "category": "生气",
+    "keywords": "克劳德头顶青筋攥拳红脸暴怒、气鼓鼓、红温了"
+  },
+  {
+    "name": "claude_傲娇喷气",
+    "file": "23_claude_傲娇喷气_😤.png",
+    "emoji": "😤",
+    "category": "生气",
+    "keywords": "克劳德叉腰闭眼鼻孔喷白气、傲娇、哼、不理你了"
+  },
+  {
+    "name": "claude_嘴巴贴乱码",
+    "file": "24_claude_嘴巴贴乱码_🤬.png",
+    "emoji": "🤬",
+    "category": "生气",
+    "keywords": "克劳德怒挥拳头嘴贴乱码条、口吐芬芳、气炸了"
+  },
+  {
+    "name": "claude_崩溃泪崩",
+    "file": "25_claude_崩溃泪崩_😭.png",
+    "emoji": "😭",
+    "category": "难过",
+    "keywords": "克劳德双手揉眼泪如瀑布狂流、崩溃大哭、泪崩"
+  },
+  {
+    "name": "claude_软萌委屈",
+    "file": "26_claude_软萌委屈_🥺.png",
+    "emoji": "🥺",
+    "category": "可爱",
+    "keywords": "克劳德眼泪汪汪双手揪衣领、软萌委屈、求安慰"
+  },
+  {
+    "name": "claude_含泪微笑",
+    "file": "27_claude_含泪微笑_🥲.png",
+    "emoji": "🥲",
+    "category": "难过",
+    "keywords": "克劳德眼角挂泪强颜欢笑、含泪微笑、苦中作乐"
+  },
+  {
+    "name": "claude_休眠待机",
+    "file": "28_claude_休眠待机_😴.png",
+    "emoji": "😴",
+    "category": "日常",
+    "keywords": "克劳德趴手背闭眼呼呼大睡冒Zzz、休眠待机、晚安"
+  },
+  {
+    "name": "claude_大打哈欠",
+    "file": "29_claude_大打哈欠_🥱.png",
+    "emoji": "🥱",
+    "category": "日常",
+    "keywords": "克劳德捂嘴大打哈欠、好困、摸鱼打盹"
+  },
+  {
+    "name": "claude_震惊呆滞",
+    "file": "30_claude_震惊呆滞_😲.png",
+    "emoji": "😲",
+    "category": "搞怪",
+    "keywords": "克劳德张嘴举双手瞪大眼震惊呆滞、啥玩意、吓一跳"
+  },
+  {
+    "name": "claude_目瞪口呆",
+    "file": "31_claude_目瞪口呆_😮.png",
+    "emoji": "😮",
+    "category": "搞怪",
+    "keywords": "克劳德捂胸口张小嘴目瞪口呆、惊叹、竟然如此"
+  },
+  {
+    "name": "claude_脑洞大开",
+    "file": "32_claude_脑洞大开_🤯.png",
+    "emoji": "🤯",
+    "category": "搞怪",
+    "keywords": "克劳德双手抱头头顶蘑菇云爆炸、脑洞大开、CPU烧了"
+  },
+  {
+    "name": "claude_深度思考",
+    "file": "33_claude_深度思考_🤔.png",
+    "emoji": "🤔",
+    "category": "思考",
+    "keywords": "克劳德托下巴头冒小齿轮深度思考、让我想想、分析中"
+  },
+  {
+    "name": "claude_单边挑眉",
+    "file": "34_claude_单边挑眉_🤨.png",
+    "emoji": "🤨",
+    "category": "思考",
+    "keywords": "克劳德抱臂斜眼单边挑眉、怀疑、你认真的吗"
+  },
+  {
+    "name": "claude_单片眼镜",
+    "file": "35_claude_单片眼镜_🧐.png",
+    "emoji": "🧐",
+    "category": "思考",
+    "keywords": "克劳德捧精装书举单片眼镜审视、专业考据、让我仔细看看"
+  },
+  {
+    "name": "claude_蚊香眼",
+    "file": "36_claude_蚊香眼_😵‍💫.png",
+    "emoji": "😵‍💫",
+    "category": "搞怪",
+    "keywords": "克劳德双眼变蚊香头顶转星星、晕头转向、宕机了"
+  },
+  {
+    "name": "claude_虚线隐身",
+    "file": "37_claude_虚线隐身_🫥.png",
+    "emoji": "🫥",
+    "category": "搞怪",
+    "keywords": "克劳德抱着书下半身半透明消散、虚线隐身、悄悄溜走"
+  },
+  {
+    "name": "claude_融化一摊",
+    "file": "38_claude_融化一摊_🫠.png",
+    "emoji": "🫠",
+    "category": "搞怪",
+    "keywords": "克劳德融化成一滩液体趴地、彻底躺平、废了"
+  },
+  {
+    "name": "claude_长叹一口气",
+    "file": "39_claude_长叹一口气_😮‍💨.png",
+    "emoji": "😮‍💨",
+    "category": "日常",
+    "keywords": "克劳德闭眼呼出一口白气、长叹一口气、心累释怀"
+  },
+  {
+    "name": "claude_双眼放星",
+    "file": "40_claude_双眼放星_🤩.png",
+    "emoji": "🤩",
+    "category": "开心",
+    "keywords": "克劳德双手捧脸双眼闪耀金色星芒、星星眼、太棒了"
+  },
+  {
+    "name": "claude_双颊爆红",
+    "file": "41_claude_双颊爆红_😳.png",
+    "emoji": "😳",
+    "category": "可爱",
+    "keywords": "克劳德害羞低头双颊爆红冒蒸汽、脸红羞耻、不好意思"
+  },
+  {
+    "name": "claude_龇牙咧嘴",
+    "file": "42_claude_龇牙咧嘴_😬.png",
+    "emoji": "😬",
+    "category": "日常",
+    "keywords": "克劳德流冷汗紧咬牙龇牙咧嘴、尴尬脚趾抠地、完蛋"
+  },
+  {
+    "name": "claude_大小眼发疯",
+    "file": "43_claude_大小眼发疯_🤪.png",
+    "emoji": "🤪",
+    "category": "搞怪",
+    "keywords": "克劳德大小眼吐舌张牙舞爪发疯、精神状态美丽、滑稽"
+  },
+  {
+    "name": "claude_捂嘴吃惊",
+    "file": "44_claude_捂嘴吃惊_🤭.png",
+    "emoji": "🤭",
+    "category": "可爱",
+    "keywords": "克劳德闭眼双手捂嘴偷笑吃惊、噗嗤、看破不说破"
+  },
+  {
+    "name": "claude_食指抵唇",
+    "file": "45_claude_食指抵唇_🤫.png",
+    "emoji": "🤫",
+    "category": "可爱",
+    "keywords": "克劳德眨眼食指抵唇比嘘、保密、小声点、我们的秘密"
+  },
+  {
+    "name": "claude_双手捂脸",
+    "file": "46_claude_双手捂脸_🫣.png",
+    "emoji": "🫣",
+    "category": "可爱",
+    "keywords": "克劳德双手蒙脸害羞没眼看、社死、捂脸逃避"
+  },
+  {
+    "name": "claude_见钱眼开",
+    "file": "47_claude_见钱眼开_🤑.png",
+    "emoji": "🤑",
+    "category": "搞怪",
+    "keywords": "克劳德双眼变美元符号漫天钞票金币、见钱眼开、发财了"
+  },
+  {
+    "name": "claude_欢庆派对",
+    "file": "48_claude_欢庆派对_🥳.png",
+    "emoji": "🥳",
+    "category": "开心",
+    "keywords": "克劳德戴派对帽吹哨拉礼花筒、欢庆派对、完结撒花"
+  },
+  {
+    "name": "claude_微醺恍惚",
+    "file": "49_claude_微醺恍惚_🥴.png",
+    "emoji": "🥴",
+    "category": "搞怪",
+    "keywords": "克劳德脸红冒泡泡摆手晕乎乎、微醺恍惚、飘了"
+  },
+  {
+    "name": "claude_热到融化",
+    "file": "50_claude_热到融化_🥵.png",
+    "emoji": "🥵",
+    "category": "难过",
+    "keywords": "克劳德摇折扇吐舌满头大汗、热到融化、显卡过热"
+  },
+  {
+    "name": "claude_冷到结冰",
+    "file": "51_claude_冷到结冰_🥶.png",
+    "emoji": "🥶",
+    "category": "难过",
+    "keywords": "克劳德脸色发青抱紧自己发抖、冷到结冰、好冷、冷场"
+  },
+  {
+    "name": "claude_举手敬礼",
+    "file": "52_claude_举手敬礼_🫡.png",
+    "emoji": "🫡",
+    "category": "日常",
+    "keywords": "克劳德认真举手敬礼、收到、保证完成任务、遵命"
+  },
+  {
+    "name": "claude_指缝偷看",
+    "file": "53_claude_指缝偷看_🫣.png",
+    "emoji": "🫣",
+    "category": "可爱",
+    "keywords": "克劳德双手捂脸从指缝悄悄偷瞄、暗中观察、害羞偷看"
+  },
+  {
+    "name": "claude_紧咬下唇",
+    "file": "54_claude_紧咬下唇_🫤.png",
+    "emoji": "🫤",
+    "category": "难过",
+    "keywords": "克劳德抱紧书本紧咬下唇眼神不安、紧张纠结、欲言又止"
+  },
+  {
+    "name": "claude_张臂求抱",
+    "file": "55_claude_张臂求抱_🫂.png",
+    "emoji": "🫂",
+    "category": "可爱",
+    "keywords": "克劳德灿烂笑着张开双臂求抱抱、欢迎回家、贴贴"
+  },
+  {
+    "name": "claude_上下颠倒",
+    "file": "56_claude_上下颠倒_🙃.png",
+    "emoji": "🙃",
+    "category": "搞怪",
+    "keywords": "克劳德整个人倒挂微笑、上下颠倒、佛系、麻了"
+  },
+  {
+    "name": "claude_负伤病号",
+    "file": "57_claude_负伤病号_🤕.png",
+    "emoji": "🤕",
+    "category": "难过",
+    "keywords": "克劳德头缠绷带手臂打石膏拄拐杖、负伤病号、战损求照顾"
+  },
+  {
+    "name": "claude_摇头摇手",
+    "file": "58_claude_摇头摇手_🙂‍↔.png",
+    "emoji": "🙂‍↔",
+    "category": "日常",
+    "keywords": "克劳德闭眼连连摇头摆手、不行不行、婉拒、达咩"
+  },
+  {
+    "name": "claude_上下点头",
+    "file": "59_claude_上下点头_🙂‍↕.png",
+    "emoji": "🙂‍↕",
+    "category": "开心",
+    "keywords": "克劳德开心竖起双大拇指连连点头、赞同、没毛病、说得对"
+  },
+  {
+    "name": "claude_皮诺曹长鼻",
+    "file": "60_claude_皮诺曹长鼻_🤥.png",
+    "emoji": "🤥",
+    "category": "搞怪",
+    "keywords": "克劳德鼻子变长眼神飘忽、说谎、皮诺曹、一本正经胡说"
+  },
+  {
+    "name": "claude_大胡子假面",
+    "file": "61_claude_大胡子假面_🥸.png",
+    "emoji": "🥸",
+    "category": "搞怪",
+    "keywords": "克劳德戴粗框眼镜大胡子假面、伪装潜入、没人认出我"
+  },
+  {
+    "name": "claude_博学沉思",
+    "file": "62_claude_博学沉思_📖.png",
+    "emoji": "📖",
+    "category": "思考",
+    "keywords": "克劳德抱着厚书食指点下巴博学沉思、学者气质、文献考证"
+  },
+  {
+    "name": "claude_宪制极客",
+    "file": "63_claude_宪制极客_🤓.png",
+    "emoji": "🤓",
+    "category": "思考",
+    "keywords": "克劳德扶黑框眼镜周身飘浮代码符号、宪制极客、硬核编码"
+  },
+  {
+    "name": "claude_暖阳星芒",
+    "file": "64_claude_暖阳星芒_✳️.png",
+    "emoji": "✳️",
+    "category": "可爱",
+    "keywords": "克劳德双手捧着发光暖阳星芒、温暖光芒、克劳德本德"
+  }
+]

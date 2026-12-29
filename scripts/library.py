@@ -12,11 +12,49 @@ import re
 import sqlite3
 import sys
 import tempfile
+import time
+import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets/sticker"
+CLAUDE_ASSETS = ROOT / "assets/claude"
+
+BUILTIN_PACK_HAKIMI = "内置 · 哈基米"
+BUILTIN_PACK_CLAUDE = "内置 · Claude"
+UNCLASSIFIED_PACK = "未分类图包"
+GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/Aster-Sirius-gemigemi/agy-meme/releases/latest"
+UPDATE_CHECK_TTL_SEC = 24 * 3600
+
+
+def _load_claude_builtin() -> list[dict]:
+    manifest = CLAUDE_ASSETS / "manifest.json"
+    if not manifest.is_file():
+        return []
+    try:
+        items = json.loads(manifest.read_text("utf-8"))
+        out = []
+        if isinstance(items, list):
+            for it in items:
+                if isinstance(it, dict) and it.get("name") and it.get("file"):
+                    out.append(
+                        dict(
+                            name=str(it["name"]),
+                            filename=str(it["file"]),
+                            emoji=str(it.get("emoji") or ""),
+                            category=str(it.get("category") or "日常"),
+                            keywords=str(it.get("keywords") or ""),
+                            pack=BUILTIN_PACK_CLAUDE,
+                        )
+                    )
+        return out
+    except Exception:
+        return []
+
+
+CLAUDE_BASE: list[dict] = _load_claude_builtin()
+CLAUDE_BUILTIN: dict[str, dict] = {s["name"]: s for s in CLAUDE_BASE}
 
 MAX_IMAGE = 16 * 1024 * 1024
 MAX_IMAGE_NO_PREVIEW = 8 * 1024 * 1024
@@ -913,16 +951,18 @@ def connect() -> sqlite3.Connection:
         ("trigger", "stickers_rev_del"),
     }
     ver = db.execute("PRAGMA user_version").fetchone()[0]
-    if ver < 1 or not required_objs.issubset(existing_objs):
+    if ver < 2 or not required_objs.issubset(existing_objs):
         with transaction(db):
             db.execute(
                 "CREATE TABLE IF NOT EXISTS stickers("
                 "name TEXT PRIMARY KEY, category TEXT, keywords TEXT, "
-                "ext TEXT, image BLOB, preview BLOB, layout_json TEXT)"
+                "ext TEXT, image BLOB, preview BLOB, layout_json TEXT, pack TEXT NOT NULL DEFAULT '')"
             )
             cols = {row[1] for row in db.execute("PRAGMA table_info(stickers)").fetchall()}
             if "layout_json" not in cols:
                 db.execute("ALTER TABLE stickers ADD COLUMN layout_json TEXT")
+            if "pack" not in cols:
+                db.execute("ALTER TABLE stickers ADD COLUMN pack TEXT NOT NULL DEFAULT ''")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS _meta("
                 "key TEXT PRIMARY KEY, value INTEGER NOT NULL)"
@@ -946,8 +986,8 @@ def connect() -> sqlite3.Connection:
                 "UPDATE _meta SET value = value + 1 WHERE key = 'rev'; "
                 "END"
             )
-            if ver < 1:
-                db.execute("PRAGMA user_version = 1")
+            if ver < 2:
+                db.execute("PRAGMA user_version = 2")
     return db
 
 
@@ -1181,6 +1221,24 @@ def update_layout(
     return final_layout
 
 
+def normalize_pack_name(raw: str | None) -> str:
+    if not isinstance(raw, str):
+        return ""
+    s = raw.strip()
+    if not s or s == UNCLASSIFIED_PACK:
+        return ""
+    if s in (BUILTIN_PACK_HAKIMI, BUILTIN_PACK_CLAUDE):
+        raise ValueError("不能使用内置图包名称")
+    if len(s) > 60:
+        s = s[:60].strip()
+    return s
+
+
+def display_pack_name(raw: str | None) -> str:
+    s = (raw or "").strip() if isinstance(raw, str) else ""
+    return s if s else UNCLASSIFIED_PACK
+
+
 def save(
     db: sqlite3.Connection,
     name: str,
@@ -1192,6 +1250,7 @@ def save(
     slots: list[str] | None = None,
     color: str | None = None,
     canvas_mode: str | None = None,
+    pack: str | None = None,
 ) -> bool:
     name = validate_save_name(db, name, check_conflict=False)
     ext = image_type(image)
@@ -1215,6 +1274,7 @@ def save(
     keywords = (keywords or "").strip()
     if len(category) > 60 or len(keywords) > 1000:
         raise ValueError("分类或描述过长")
+    pack_val = normalize_pack_name(pack)
 
     current = db.execute("SELECT image FROM stickers WHERE name=?", (name,)).fetchone()
     if current:
@@ -1236,56 +1296,156 @@ def save(
 
     layout_json = json.dumps(norm_layout, ensure_ascii=False, separators=(",", ":"))
     db.execute(
-        "INSERT INTO stickers(name, category, keywords, ext, image, preview, layout_json) "
-        "VALUES(?,?,?,?,?,?,?)",
-        (name, category, keywords, ext, image, preview, layout_json),
+        "INSERT INTO stickers(name, category, keywords, ext, image, preview, layout_json, pack) "
+        "VALUES(?,?,?,?,?,?,?,?)",
+        (name, category, keywords, ext, image, preview, layout_json, pack_val),
     )
     return True
 
 
-def rows(db: sqlite3.Connection, include_layout: bool = False) -> list[dict]:
-    builtins = [
-        dict(name=s["name"], category=s["category"], keywords=s["keywords"], custom=False)
-        for s in BASE
-    ]
-    if include_layout:
-        custom_rows = db.execute(
-            "SELECT name, category, keywords, layout_json FROM stickers ORDER BY rowid"
-        ).fetchall()
-        customs = []
-        for s in custom_rows:
-            parsed = normalize_layout(s["layout_json"]) if s["layout_json"] else None
-            customs.append(
+def rows(
+    db: sqlite3.Connection,
+    include_layout: bool = False,
+    include_disabled: bool = False,
+) -> list[dict]:
+    settings = get_settings()
+    disabled = set(settings.get("disabled_packs") or [])
+    enable_claude = bool(settings.get("enable_claude_pack"))
+
+    out: list[dict] = []
+    seen_names: set[str] = set()
+
+    if include_disabled or BUILTIN_PACK_HAKIMI not in disabled:
+        for s in BASE:
+            seen_names.add(s["name"])
+            out.append(
                 dict(
                     name=s["name"],
                     category=s["category"],
                     keywords=s["keywords"],
-                    custom=True,
-                    layout=parsed if parsed is not None else _default_fallback_layout(),
+                    pack=BUILTIN_PACK_HAKIMI,
+                    custom=False,
                 )
             )
-    else:
-        custom_rows = db.execute(
-            "SELECT name, category, keywords FROM stickers ORDER BY rowid"
-        ).fetchall()
-        customs = [
-            dict(name=s["name"], category=s["category"], keywords=s["keywords"], custom=True)
-            for s in custom_rows
-        ]
-    return builtins + customs
+
+    if CLAUDE_BASE and (include_disabled or (enable_claude and BUILTIN_PACK_CLAUDE not in disabled)):
+        for s in CLAUDE_BASE:
+            seen_names.add(s["name"])
+            out.append(
+                dict(
+                    name=s["name"],
+                    category=s["category"],
+                    keywords=s["keywords"],
+                    pack=BUILTIN_PACK_CLAUDE,
+                    custom=False,
+                )
+            )
+
+    cols = "name, category, keywords, pack, layout_json" if include_layout else "name, category, keywords, pack"
+    custom_rows = db.execute(f"SELECT {cols} FROM stickers ORDER BY rowid").fetchall()
+    for s in custom_rows:
+        pname = display_pack_name(s["pack"])
+        if not include_disabled and pname in disabled:
+            continue
+        if s["name"] in seen_names:
+            continue
+        item = dict(
+            name=s["name"],
+            category=s["category"],
+            keywords=s["keywords"],
+            pack=pname,
+            custom=True,
+        )
+        if include_layout:
+            parsed = normalize_layout(s["layout_json"]) if s["layout_json"] else None
+            item["layout"] = parsed if parsed is not None else _default_fallback_layout()
+        out.append(item)
+    return out
+
+
+def list_packs(db: sqlite3.Connection) -> list[dict]:
+    settings = get_settings()
+    disabled = set(settings.get("disabled_packs") or [])
+    enable_claude = bool(settings.get("enable_claude_pack"))
+
+    packs: list[dict] = [
+        dict(
+            name=BUILTIN_PACK_HAKIMI,
+            builtin=True,
+            optional=False,
+            enabled=BUILTIN_PACK_HAKIMI not in disabled,
+            count=len(BASE),
+        )
+    ]
+    if CLAUDE_BASE:
+        packs.append(
+            dict(
+                name=BUILTIN_PACK_CLAUDE,
+                builtin=True,
+                optional=True,
+                enabled=enable_claude and (BUILTIN_PACK_CLAUDE not in disabled),
+                count=len(CLAUDE_BASE),
+            )
+        )
+
+    counts: dict[str, int] = {}
+    for r in db.execute("SELECT pack, COUNT(*) AS cnt FROM stickers GROUP BY pack").fetchall():
+        pname = display_pack_name(r["pack"])
+        counts[pname] = counts.get(pname, 0) + int(r["cnt"])
+
+    if UNCLASSIFIED_PACK in counts:
+        packs.append(
+            dict(
+                name=UNCLASSIFIED_PACK,
+                builtin=False,
+                optional=False,
+                enabled=UNCLASSIFIED_PACK not in disabled,
+                count=counts.pop(UNCLASSIFIED_PACK),
+            )
+        )
+    for pname in sorted(counts, key=lambda x: x.casefold()):
+        packs.append(
+            dict(
+                name=pname,
+                builtin=False,
+                optional=False,
+                enabled=pname not in disabled,
+                count=counts[pname],
+            )
+        )
+    return packs
+
+
+def delete_pack(db: sqlite3.Connection, pack_name: str) -> dict:
+    target = (pack_name or "").strip()
+    if not target:
+        raise ValueError("请指定要删除的图包名称")
+    if target in (BUILTIN_PACK_HAKIMI, BUILTIN_PACK_CLAUDE):
+        raise ValueError("内置图包不能删除，可在图库中切换隐藏")
+    raw_val = "" if target == UNCLASSIFIED_PACK else target
+    deleted = db.execute("DELETE FROM stickers WHERE pack=?", (raw_val,)).rowcount
+    if not deleted:
+        raise ValueError(f"未找到图包「{target}」或该图包为空")
+    return dict(deleted=deleted, pack=target)
 
 
 def db_version(db: sqlite3.Connection) -> str:
+    sp = _settings_path()
+    try:
+        st = sp.stat()
+        s_ver = f"{st.st_mtime_ns}:{st.st_size}"
+    except OSError:
+        s_ver = "0"
     try:
         row = db.execute("SELECT value FROM _meta WHERE key='rev'").fetchone()
     except sqlite3.OperationalError:
         row = None
     if row is not None:
-        return f"v1:{int(row[0])}"
+        return f"v2:{int(row[0])}:{s_ver}"
     cnt_row = db.execute(
         "SELECT COUNT(*), COALESCE(MAX(rowid), 0) FROM stickers"
     ).fetchone()
-    return f"v1:fallback:{int(cnt_row[0])}:{int(cnt_row[1])}"
+    return f"v2:fallback:{int(cnt_row[0])}:{int(cnt_row[1])}:{s_ver}"
 
 
 def search_best(
@@ -1407,6 +1567,8 @@ def search_best(
 
 def resolve_builtin_asset(entry: dict) -> Path:
     filename = entry.get("filename") or ""
+    if entry.get("pack") == BUILTIN_PACK_CLAUDE:
+        return CLAUDE_ASSETS / filename
     direct = ASSETS / filename
     if filename and direct.is_file():
         return direct
@@ -1509,6 +1671,9 @@ def lookup(db: sqlite3.Connection, name: str) -> dict:
     if name in BUILTIN:
         s = BUILTIN[name]
         original = resolve_builtin_asset(s)
+    elif name in CLAUDE_BUILTIN:
+        s = CLAUDE_BUILTIN[name]
+        original = resolve_builtin_asset(s)
     else:
         s = db.execute("SELECT * FROM stickers WHERE name=?", (name,)).fetchone()
         if not s:
@@ -1551,6 +1716,8 @@ def thumb(db: sqlite3.Connection, name: str) -> str:
     name = normalize_name(name)
     if name in BUILTIN:
         data = (ASSETS / "thumb" / (BUILTIN[name]["id"] + ".webp")).read_bytes()
+    elif name in CLAUDE_BUILTIN:
+        data = resolve_builtin_asset(CLAUDE_BUILTIN[name]).read_bytes()
     else:
         s = db.execute(
             "SELECT COALESCE(preview,image) FROM stickers WHERE name=?", (name,)
@@ -1567,12 +1734,20 @@ def thumb(db: sqlite3.Connection, name: str) -> str:
     )
 
 
-def export_pack(db: sqlite3.Connection) -> dict:
+def export_pack(db: sqlite3.Connection, pack: str | None = None) -> dict:
     buf = io.BytesIO()
     manifest = []
     total_member_bytes = 0
+    filter_pack = (pack or "").strip() if isinstance(pack, str) else ""
+    if filter_pack in (BUILTIN_PACK_HAKIMI, BUILTIN_PACK_CLAUDE):
+        raise ValueError("内置图包无需导出，其他用户安装插件即可直接使用")
+    if filter_pack:
+        raw_pack = "" if filter_pack == UNCLASSIFIED_PACK else filter_pack
+        query_rows = db.execute("SELECT * FROM stickers WHERE pack=? ORDER BY name", (raw_pack,)).fetchall()
+    else:
+        query_rows = db.execute("SELECT * FROM stickers ORDER BY name").fetchall()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for s in db.execute("SELECT * FROM stickers ORDER BY name"):
+        for s in query_rows:
             img = s["image"]
             idx = len(manifest)
             total_member_bytes += len(img)
@@ -1588,6 +1763,8 @@ def export_pack(db: sqlite3.Connection) -> dict:
                 keywords=s["keywords"],
                 file=filename,
             )
+            if s["pack"]:
+                item["pack"] = s["pack"]
             if len(img) > MAX_IMAGE_NO_PREVIEW and s["preview"]:
                 prev_bytes = bytes(s["preview"])
                 if len(prev_bytes) <= MAX_PACK_PREVIEW:
@@ -1610,10 +1787,13 @@ def export_pack(db: sqlite3.Connection) -> dict:
                     item["layout"] = parsed_layout
             manifest.append(item)
         if not manifest:
-            raise ValueError("请先收藏至少一张自定义表情")
-        manifest_bytes = json.dumps(
-            dict(format="agy-meme/1", stickers=manifest), ensure_ascii=False
-        ).encode("utf-8")
+            raise ValueError(
+                f"图包「{filter_pack}」中没有可导出的表情" if filter_pack else "请先收藏至少一张自定义表情"
+            )
+        pack_doc: dict = dict(format="agy-meme/1", stickers=manifest)
+        if filter_pack:
+            pack_doc["pack"] = filter_pack
+        manifest_bytes = json.dumps(pack_doc, ensure_ascii=False).encode("utf-8")
         if len(manifest_bytes) > MAX_PACK_MANIFEST:
             raise ValueError(
                 f"图包索引过大，上限为 {MAX_PACK_MANIFEST // (1024 * 1024)} MiB"
@@ -1628,16 +1808,18 @@ def export_pack(db: sqlite3.Connection) -> dict:
         raise ValueError(
             f"导出的图包压缩后超出 {MAX_PACK // (1024 * 1024)} MiB 上限"
         )
+    slug = re.sub(r'[<>:"/\\|?*\x00-\x1f\s]+', "_", filter_pack).strip("_.")[:32] if filter_pack else ""
+    prefix = f"agy-meme-{slug}-" if slug else "agy-meme-"
     path = (
         data_dir()
         / "exports"
-        / ("agy-meme-" + hashlib.sha256(data).hexdigest()[:12] + ".zip")
+        / (prefix + hashlib.sha256(data).hexdigest()[:12] + ".zip")
     )
     atomic_write(path, data)
-    return dict(path=str(path), count=len(manifest))
+    return dict(path=str(path), count=len(manifest), pack=filter_pack or "全部自定义图包")
 
 
-def import_pack(db: sqlite3.Connection, data: bytes) -> dict:
+def import_pack(db: sqlite3.Connection, data: bytes, pack_name: str | None = None) -> dict:
     if len(data) > MAX_PACK:
         raise ValueError("图包过大")
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -1657,6 +1839,11 @@ def import_pack(db: sqlite3.Connection, data: bytes) -> dict:
             or len(doc["stickers"]) > MAX_PACK_STICKERS
         ):
             raise ValueError("不支持的图包")
+        default_pack_raw = doc.get("pack") if isinstance(doc.get("pack"), str) else pack_name
+        try:
+            default_pack = normalize_pack_name(default_pack_raw)
+        except ValueError:
+            default_pack = ""
         added = 0
         for s in doc["stickers"]:
             f = s.get("file")
@@ -1692,6 +1879,12 @@ def import_pack(db: sqlite3.Connection, data: bytes) -> dict:
                 if norm_layout is None:
                     raise ValueError("无效的排版配置 layout")
 
+            item_pack_raw = s.get("pack") if isinstance(s.get("pack"), str) and s.get("pack").strip() else default_pack
+            try:
+                item_pack = normalize_pack_name(item_pack_raw)
+            except ValueError:
+                item_pack = default_pack
+
             added += int(
                 save(
                     db,
@@ -1701,9 +1894,10 @@ def import_pack(db: sqlite3.Connection, data: bytes) -> dict:
                     z.read(f),
                     preview=preview_bytes,
                     layout=norm_layout,
+                    pack=item_pack,
                 )
             )
-        return dict(added=added, total=len(doc["stickers"]))
+        return dict(added=added, total=len(doc["stickers"]), pack=display_pack_name(default_pack))
 
 
 CAPTION_MODES = ("off", "moderate", "always")
@@ -1784,6 +1978,8 @@ def _settings_path() -> Path:
 def get_settings() -> dict:
     mode = "moderate"
     custom_font = ""
+    enable_claude_pack = False
+    disabled_packs: list[str] = []
     path = _settings_path()
     if path.is_file():
         try:
@@ -1795,12 +1991,27 @@ def get_settings() -> dict:
                 cf = raw.get("custom_font")
                 if isinstance(cf, str) and resolve_user_font(cf) is not None:
                     custom_font = cf.strip()
+                if isinstance(raw.get("enable_claude_pack"), bool):
+                    enable_claude_pack = raw["enable_claude_pack"]
+                dp = raw.get("disabled_packs")
+                if isinstance(dp, list):
+                    disabled_packs = [str(x).strip() for x in dp if isinstance(x, str) and x.strip()]
         except Exception:
             pass
-    return {"caption_mode": mode, "custom_font": custom_font}
+    return {
+        "caption_mode": mode,
+        "custom_font": custom_font,
+        "enable_claude_pack": enable_claude_pack,
+        "disabled_packs": disabled_packs,
+    }
 
 
-def save_settings(caption_mode: str | None = None, custom_font: str | None = None) -> dict:
+def save_settings(
+    caption_mode: str | None = None,
+    custom_font: str | None = None,
+    enable_claude_pack: bool | None = None,
+    disabled_packs: list[str] | None = None,
+) -> dict:
     cur = get_settings()
     if caption_mode is not None:
         m = str(caption_mode).strip().lower()
@@ -1815,5 +2026,79 @@ def save_settings(caption_mode: str | None = None, custom_font: str | None = Non
             if resolve_user_font(cf) is None:
                 raise ValueError(f"未找到已导入的字体：{cf}")
             cur["custom_font"] = cf
+    if enable_claude_pack is not None:
+        cur["enable_claude_pack"] = bool(enable_claude_pack)
+    if disabled_packs is not None:
+        cur["disabled_packs"] = sorted({str(x).strip() for x in disabled_packs if isinstance(x, str) and x.strip()})
     atomic_write(_settings_path(), json.dumps(cur, ensure_ascii=False, indent=2).encode("utf-8"))
     return cur
+
+
+def current_version() -> str:
+    try:
+        doc = json.loads((ROOT / "plugin.json").read_text("utf-8"))
+        v = str(doc.get("version") or "0.0.0").strip()
+        return v.lstrip("vV") or "0.0.0"
+    except Exception:
+        return "0.0.0"
+
+
+def _parse_semver(v: str) -> tuple[int, ...]:
+    nums = [int(x) for x in re.findall(r"\d+", str(v or ""))[:4]]
+    return tuple(nums) if nums else (0,)
+
+
+def check_update(force: bool = False) -> dict:
+    cur = current_version()
+    cache_path = data_dir() / "update_check.json"
+    now = int(time.time())
+    if not force and cache_path.is_file():
+        try:
+            cached = json.loads(cache_path.read_text("utf-8"))
+            if isinstance(cached, dict) and now - int(cached.get("ts", 0)) < UPDATE_CHECK_TTL_SEC:
+                latest = str(cached.get("latest") or cur).lstrip("vV")
+                return {
+                    "checked": True,
+                    "current": cur,
+                    "latest": latest,
+                    "has_update": _parse_semver(latest) > _parse_semver(cur),
+                    "url": str(cached.get("url") or "https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest"),
+                    "notes": str(cached.get("notes") or ""),
+                }
+        except Exception:
+            pass
+
+    req = urllib.request.Request(
+        GITHUB_LATEST_RELEASE_URL,
+        headers={"User-Agent": f"agy-meme/{cur}", "Accept": "application/vnd.github+json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            doc = json.loads(resp.read(65536).decode("utf-8", errors="replace"))
+        tag = str(doc.get("tag_name") or "").strip().lstrip("vV")
+        url = str(doc.get("html_url") or "https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest")
+        notes = str(doc.get("name") or "").strip()
+        if tag:
+            payload = {"ts": now, "latest": tag, "url": url, "notes": notes}
+            try:
+                atomic_write(cache_path, json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+            except Exception:
+                pass
+            return {
+                "checked": True,
+                "current": cur,
+                "latest": tag,
+                "has_update": _parse_semver(tag) > _parse_semver(cur),
+                "url": url,
+                "notes": notes,
+            }
+    except Exception:
+        pass
+    return {
+        "checked": False,
+        "current": cur,
+        "latest": cur,
+        "has_update": False,
+        "url": "https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest",
+        "notes": "",
+    }

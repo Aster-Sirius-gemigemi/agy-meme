@@ -41,11 +41,19 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
 .seg-btn[aria-pressed="true"]{background:#7b4dff;color:#fff;font-weight:600}
 .font-select{padding:4px 7px;font-size:12px;max-width:170px}
 .font-btn{padding:4px 8px;font-size:12px}
+.pack-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;padding:7px 9px;border:1px solid #8884;border-radius:8px;font-size:12px}
+.pack-chip{padding:4px 8px;font-size:12px;border-radius:7px;border:1px solid #8884}
+.pack-chip[aria-pressed="true"]{background:#7b4dff;color:#fff;border-color:#7b4dff;font-weight:600}
+.pack-chip.disabled{opacity:.55;text-decoration:line-through}
+.pack-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+.update-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#7b4dff1f;border:1px solid #7b4dff66;font-size:12px}
+.update-banner a{color:inherit;font-weight:600;text-decoration:underline}
 #removal{margin:6px 0;padding:8px;border:1px solid #8886;border-radius:8px}
 #removal button{margin-left:5px}
 </style>
+<div id="updateBanner" class="update-banner" hidden><span id="updateText"></span><span><a id="updateLink" href="https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest" target="_blank" rel="noopener">前往下载</a> <button id="dismissUpdate" type="button" class="card-btn">忽略</button></span></div>
 <header><input id="query" placeholder="搜索名称或关键词" aria-label="搜索"><select id="category" aria-label="分类"></select></header>
-<nav><button id="add" type="button">添加表情</button><button id="importBtn" type="button">导入图包</button><button id="exportBtn" type="button">导出个人图包</button></nav>
+<nav><button id="add" type="button">添加表情</button><button id="importBtn" type="button">导入图包</button><button id="exportBtn" type="button">导出当前图包</button><button id="checkUpdateBtn" type="button">检查更新</button></nav>
 <section class="prefs-bar" aria-label="嵌字与字体设置">
   <div class="prefs-group">
     <span class="prefs-label">嵌字</span>
@@ -61,6 +69,14 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
     <button id="importFontBtn" type="button" class="font-btn">+ 导入字体</button>
   </div>
 </section>
+<section class="pack-bar" aria-label="图包管理">
+  <span class="prefs-label">图包</span>
+  <div id="packChips" class="prefs-group"></div>
+  <div id="packActions" class="pack-actions" hidden>
+    <button id="togglePackBtn" type="button" class="font-btn"></button>
+    <button id="deletePackBtn" type="button" class="font-btn" hidden>删除此图包</button>
+  </div>
+</section>
 <input hidden id="fontFile" type="file" accept=".ttf,.otf,.ttc,.otc">
 <input hidden id="zip" type="file" accept=".zip">
 <form id="collect" class="panel-box" hidden>
@@ -68,6 +84,7 @@ input[type="color"]:disabled{opacity:.4;cursor:not-allowed}
     <label>原图<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
     <label>表情名<input id="nameInput" maxlength="40" required></label>
     <label>分类<input id="tag" maxlength="40" value="自定义"></label>
+    <label>图包（可选）<input id="packInput" maxlength="60" placeholder="留空归入未分类图包"></label>
     <label>含义或关键词<input id="words" maxlength="500"></label>
   </div>
   <fieldset>
@@ -121,7 +138,7 @@ const SLOT_OPTIONS=[
   ['center','居中'],
 ];
 const SLOT_LABELS=Object.fromEntries(SLOT_OPTIONS);
-let serial=0, all=[], generation=0, lastVersion='', editingName=null, pendingName=null, layoutOrig=null;
+let serial=0, all=[], packs=[], selectedPack='', currentSettings={}, generation=0, lastVersion='', editingName=null, pendingName=null, pendingDeletePack=null, layoutOrig=null;
 
 function renderSlotCheckboxes(container,onChange){
   container.replaceChildren();
@@ -174,7 +191,7 @@ async function copyToken(name) {
   try {await navigator.clipboard.writeText(token);copied=true}catch{copied=document.execCommand('copy')}
   statusBox.textContent=copied?'已复制，可粘贴到草稿继续配字。':'请复制下方选中的暗号，粘贴到草稿。';
 }
-function closeRemoval(){pendingName=null;byId('removal').hidden=true}
+function closeRemoval(){pendingName=null;pendingDeletePack=null;byId('removal').hidden=true}
 function closeLayoutEditor(){editingName=null;layoutOrig=null;byId('layoutEditor').hidden=true}
 function openLayoutEditor(s){
   closeRemoval();
@@ -198,11 +215,44 @@ function openLayoutEditor(s){
   byId('layoutEditor').scrollIntoView({block:'nearest'});
   byId('layoutCanvasMode').focus();
 }
+function renderPackBar(){
+  const box=byId('packChips');
+  box.replaceChildren();
+  const makeChip=(label,val,enabled=true)=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='pack-chip'+(enabled?'':' disabled');
+    b.textContent=label;
+    b.setAttribute('aria-pressed',selectedPack===val?'true':'false');
+    b.onclick=()=>{selectedPack=val;renderPackBar();draw();};
+    box.append(b);
+  };
+  makeChip('全部图包','',true);
+  for(const p of packs){
+    const tag=p.enabled?'':'（已关）';
+    makeChip(`${p.name} (${p.count})${tag}`,p.name,p.enabled);
+  }
+  const cur=packs.find(p=>p.name===selectedPack);
+  const actions=byId('packActions'),toggleBtn=byId('togglePackBtn'),delBtn=byId('deletePackBtn');
+  if(!cur){
+    actions.hidden=true;
+    byId('exportBtn').textContent='导出全部自定义';
+  }else{
+    actions.hidden=false;
+    toggleBtn.textContent=cur.enabled?(cur.optional?'关闭此内置包':'隐藏此图包'):(cur.optional?'开启此内置包':'启用此图包');
+    delBtn.hidden=!!cur.builtin;
+    byId('exportBtn').textContent=cur.builtin?'导出全部自定义':'导出「'+cur.name+'」';
+  }
+}
 async function draw(){
   const turn=++generation,q=byId('query').value.trim().toLowerCase(),cat=byId('category').value;
   grid.replaceChildren();
+  const enabledPacks=new Set(packs.filter(p=>p.enabled).map(p=>p.name));
   const images=[];
-  for(const s of all.filter(s=>(!cat||s.category===cat)&&(s.name+s.keywords+s.category).toLowerCase().includes(q))){
+  for(const s of all.filter(s=>{
+    if(selectedPack){if(s.pack!==selectedPack)return false;}
+    else if(packs.length&&!enabledPacks.has(s.pack))return false;
+    return (!cat||s.category===cat)&&(s.name+s.keywords+s.category+(s.pack||'')).toLowerCase().includes(q);
+  })){
     const b=document.createElement('button'),img=new Image(),label=document.createElement('span');
     b.type='button';label.textContent=s.name;img.alt='';b.title='复制 :'+s.name+':';b.onclick=handle(()=>copyToken(s.name));b.append(img,label);
     if(s.custom){
@@ -238,6 +288,9 @@ async function refresh(onlyChanged=false){
   if(pendingName && !names.has(pendingName))closeRemoval();
   if(editingName && !names.has(editingName))closeLayoutEditor();
   all=next;
+  packs=Array.isArray(res.packs)?res.packs:[];
+  if(selectedPack&&!packs.some(p=>p.name===selectedPack))selectedPack='';
+  renderPackBar();
   const select=byId('category'),cur=select.value;
   select.replaceChildren(new Option('全部分类',''),...Array.from(new Set(all.map(s=>s.category)),s=>new Option(s,s)));
   select.value=[...select.options].some(o=>o.value===cur)?cur:'';
@@ -245,6 +298,15 @@ async function refresh(onlyChanged=false){
 }
 byId('cancelRemove').onclick=closeRemoval;
 byId('confirmRemove').onclick=handle(async()=>{
+  if(pendingDeletePack){
+    const pack=pendingDeletePack;closeRemoval();
+    try{
+      const r=await call('delete_pack',{pack});
+      selectedPack='';
+      statusBox.textContent=`已删除图包「${pack}」（共 ${r.deleted} 张）`;
+    }finally{await refresh()}
+    return;
+  }
   const name=pendingName;if(!name)return;
   closeRemoval();
   try{
@@ -300,6 +362,8 @@ byId('collect').onsubmit=handle(async e=>{
   if(file.size>16*1024*1024)throw Error('图片最大 16 MiB');
   const name=byId('nameInput').value.trim();
   const payload={name,category:byId('tag').value,keywords:byId('words').value,image:await base64(file),preview:await preview(file)};
+  const packVal=byId('packInput').value.trim();
+  if(packVal)payload.pack=packVal;
   const slots=[...document.querySelectorAll('#collectSlots input:checked')].map(el=>el.value);
   if(slots.length)payload.slots=slots;
   if(byId('collectCustomColor').checked)payload.color=byId('collectColor').value;
@@ -311,11 +375,52 @@ byId('importBtn').onclick=()=>byId('zip').click();
 byId('zip').onchange=handle(async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';
   if(f.size>8*1024*1024)throw Error('大于 8 MiB 的图包请在聊天中指定 ZIP 文件路径导入。');
-  const result=await call('import_upload',{zip:await base64(f)});statusBox.textContent='已导入 '+result.added+' 张';await refresh();
+  const result=await call('import_upload',{zip:await base64(f),filename:f.name});
+  statusBox.textContent=`已导入 ${result.added} 张到「${result.pack||'未分类图包'}」`;
+  if(result.pack)selectedPack=result.pack;
+  await refresh();
 });
-byId('exportBtn').onclick=handle(async()=>{const r=await call('export_pack');statusBox.textContent='已导出 '+r.count+' 张：'+r.path});
+byId('exportBtn').onclick=handle(async()=>{
+  const cur=packs.find(p=>p.name===selectedPack);
+  const args=cur&&!cur.builtin?{pack:cur.name}:{};
+  const r=await call('export_pack',args);
+  statusBox.textContent=`已导出「${r.pack||'全部'}」共 ${r.count} 张：${r.path}`;
+});
+byId('togglePackBtn').onclick=handle(async()=>{
+  const cur=packs.find(p=>p.name===selectedPack);if(!cur)return;
+  let s;
+  if(cur.optional){
+    s=await call('update_settings',{enable_claude_pack:!cur.enabled});
+  }else{
+    const set=new Set(currentSettings.disabled_packs||[]);
+    if(cur.enabled)set.add(cur.name);else set.delete(cur.name);
+    s=await call('update_settings',{disabled_packs:[...set]});
+  }
+  applySettingsUI(s);
+  statusBox.textContent=(cur.enabled?'已隐藏/关闭「':'已开启「')+cur.name+'」';
+  await refresh();
+});
+byId('deletePackBtn').onclick=()=>{
+  const cur=packs.find(p=>p.name===selectedPack);if(!cur||cur.builtin)return;
+  closeLayoutEditor();pendingName=null;pendingDeletePack=cur.name;
+  byId('removeText').textContent=`确认删除整个图包「${cur.name}」（共 ${cur.count} 张表情）？`;
+  byId('removal').hidden=false;byId('cancelRemove').focus();
+};
+async function runUpdateCheck(force=false){
+  const u=await call('check_update',{force});
+  if(u.has_update){
+    byId('updateText').textContent=`🎉 发现新版本 v${u.latest}（当前 v${u.current}）`+(u.notes?` · ${u.notes}`:'');
+    byId('updateLink').href=u.url||'https://github.com/Aster-Sirius-gemigemi/agy-meme/releases/latest';
+    byId('updateBanner').hidden=false;
+  }else if(force){
+    statusBox.textContent=u.checked?`当前已是最新版本 v${u.current}`:'暂时无法连接 GitHub 检查更新';
+  }
+}
+byId('checkUpdateBtn').onclick=handle(()=>runUpdateCheck(true));
+byId('dismissUpdate').onclick=()=>{byId('updateBanner').hidden=true};
 const MODE_LABELS={off:'不嵌字（始终原图）',moderate:'适度嵌字',always:'每张都嵌字'};
 function applySettingsUI(s){
+  currentSettings=s||{};
   const mode=s?.caption_mode||'moderate';
   for(const btn of document.querySelectorAll('#captionModeGroup .seg-btn')){
     btn.setAttribute('aria-pressed',btn.dataset.mode===mode?'true':'false');
@@ -351,9 +456,10 @@ byId('fontFile').onchange=handle(async e=>{
   statusBox.textContent='已导入并启用字体：'+(s.custom_font||f.name).replace(/\.[^.]+$/,'');
 });
 handle(async()=>{
-  await request('ui/initialize',{appInfo:{name:'agy-meme',version:'0.2.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
+  await request('ui/initialize',{appInfo:{name:'agy-meme',version:'0.3.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
   parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');
   await Promise.all([refresh(),loadSettings()]);
+  runUpdateCheck(false).catch(()=>{});
   window.addEventListener('focus',handle(()=>Promise.all([refresh(true),loadSettings()])));
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{});},2500);
 })();

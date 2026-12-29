@@ -84,9 +84,10 @@ class CaptionAndLibraryTests(unittest.TestCase):
 
         db = library.connect()
         try:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
             cols = [r["name"] for r in db.execute("PRAGMA table_info(stickers)").fetchall()]
             self.assertIn("layout_json", cols)
+            self.assertIn("pack", cols)
             with library.transaction(db):
                 with library.transaction(db):
                     self.assertTrue(library.save(db, "新图", "开心", "迁移新增", cut_png))
@@ -290,6 +291,45 @@ class CaptionAndLibraryTests(unittest.TestCase):
             server.invoke("update_settings", {"caption_mode": "moderate"})
             r_cap = server.invoke("sticker", {"tag": "元气招手", "text": "换字体啦"})
             self.assertTrue(_reply_path(r_cap["reply"]).is_file())
+
+    def test_multipack_builtin_claude_and_update_check(self):
+        import library
+        import server
+
+        self.assertEqual(len(library.CLAUDE_BUILTIN), 64)
+        ui0 = server.invoke("list_ui", {})
+        pack_names = [p["name"] for p in ui0["packs"]]
+        self.assertIn(library.BUILTIN_PACK_HAKIMI, pack_names)
+        self.assertIn(library.BUILTIN_PACK_CLAUDE, pack_names)
+        claude_meta = next(p for p in ui0["packs"] if p["name"] == library.BUILTIN_PACK_CLAUDE)
+        self.assertFalse(claude_meta["enabled"])
+
+        server.invoke("update_settings", {"enable_claude_pack": True})
+        r_cl = server.invoke("sticker", {"tag": "claude_元气招手"})
+        self.assertTrue(_reply_path(r_cl["reply"]).is_file())
+
+        cut_png, full_jpg = _sample_images()
+        b64_a = base64.b64encode(cut_png).decode()
+        b64_b = base64.b64encode(full_jpg).decode()
+        server.invoke("collect_upload", {"name": "散图1", "image": b64_a, "category": "测试", "keywords": "a"})
+        server.invoke("collect_upload", {"name": "包图1", "image": b64_b, "category": "测试", "keywords": "b", "pack": "测试专辑"})
+
+        ui1 = server.invoke("list_ui", {})
+        p_map = {p["name"]: p["count"] for p in ui1["packs"]}
+        self.assertEqual(p_map[library.UNCLASSIFIED_PACK], 1)
+        self.assertEqual(p_map["测试专辑"], 1)
+
+        exp = server.invoke("export_pack", {"pack": "测试专辑"})
+        self.assertEqual(exp["count"], 1)
+        self.assertEqual(exp["pack"], "测试专辑")
+
+        del_res = server.invoke("delete_pack", {"pack": "测试专辑"})
+        self.assertEqual(del_res["deleted"], 1)
+
+        with mock.patch.object(library.urllib.request, "urlopen", side_effect=OSError("offline")):
+            u = server.invoke("check_update", {"force": True})
+            self.assertFalse(u["checked"])
+            self.assertEqual(u["current"], library.current_version())
 
 
 if __name__ == "__main__":

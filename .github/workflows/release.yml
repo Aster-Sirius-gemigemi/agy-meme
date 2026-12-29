@@ -1,0 +1,38 @@
+name: Release Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package clean release ZIP
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          STAGE="agy-meme-${TAG}"
+          mkdir -p "${STAGE}"
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.gitattributes' \
+            --exclude='.venv' \
+            --exclude='__pycache__' \
+            --exclude='tests' \
+            ./ "${STAGE}/"
+          zip -r "agy-meme-${TAG}.zip" "${STAGE}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: agy-meme-${{ github.ref_name }}.zip
+          generate_release_notes: true

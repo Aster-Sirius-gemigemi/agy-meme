@@ -25,6 +25,7 @@ except ImportError:  # pragma: no cover - optional fallback if fontTools is unav
 from library import (
     ASSETS,
     BUILTIN,
+    CLAUDE_BUILTIN,
     ROOT,
     SLOT_PRESETS,
     VALID_SLOT_NAMES,
@@ -1025,8 +1026,9 @@ def _load_base_sticker(db, raw_base: str) -> tuple[str, bytes | None, Path | Non
     name = normalize_name(raw_base)
     if not name:
         raise ValueError("请指定底图表情名 base")
-    if name in BUILTIN:
-        path = resolve_builtin_asset(BUILTIN[name])
+    if name in BUILTIN or name in CLAUDE_BUILTIN:
+        entry = BUILTIN[name] if name in BUILTIN else CLAUDE_BUILTIN[name]
+        path = resolve_builtin_asset(entry)
         st = path.stat()
         cached = _builtin_hash_cache.get(name)
         if cached and cached[0] == str(path) and cached[1] == st.st_mtime_ns and cached[2] == st.st_size:

@@ -7,7 +7,17 @@
   const toolbar = '.agy-composer-footer';
   const message = '[data-testid="user-message-content"] [data-quotable="true"]';
   const projections = new WeakMap();
-  const SIZE_KEY = 'agy-meme-ai-size', DEFAULT_SIZE = 136, MIN_SIZE = 64, MAX_SIZE = 280;
+  const SIZE_KEY = 'agy-meme-ai-size', RECENT_KEY = 'agy-meme-recent', DEFAULT_SIZE = 136, MIN_SIZE = 64, MAX_SIZE = 280, MAX_RECENT = 12;
+  function getRecents() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter(x => typeof x === 'string') : [];
+    } catch { return []; }
+  }
+  function pushRecent(name) {
+    const next = [name, ...getRecents().filter(x => x !== name)].slice(0, MAX_RECENT);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch {}
+  }
   function clampSize(v) {
     const n = Math.round(Number(v));
     return Number.isFinite(n) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, n)) : DEFAULT_SIZE;
@@ -108,14 +118,20 @@
     function filter() {
       const query = search.value.trim().toLowerCase();
       grid.replaceChildren();
-      for (const s of stickers) {
-        if (category !== '全部' && category !== s.category) continue;
+      let list = stickers;
+      if (category === '最近') {
+        const recents = getRecents();
+        list = recents.map(n => byName.get(n)).filter(Boolean);
+      }
+      for (const s of list) {
+        if (category !== '全部' && category !== '最近' && category !== s.category) continue;
         if (!(s.name + s.keywords + s.emoji).toLowerCase().includes(query)) continue;
         const choice = make('button');
         choice.type = 'button';
         choice.setAttribute('aria-label',s.name);
         choice.append(stickerImage(s, 56), make('small',s.name));
         choice.onclick = () => {
+          pushRecent(s.name);
           dismiss();
           editor.focus();
           const caret = getSelection();
@@ -130,7 +146,7 @@
       if (!grid.childElementCount) grid.append(make('small','没有匹配的表情'));
       for (const chip of nav.children) chip.setAttribute('aria-pressed',String(chip.textContent===category));
     }
-    for (const name of ['全部', ...new Set(stickers.map(s=>s.category))]) {
+    for (const name of ['全部', '最近', ...new Set(stickers.map(s=>s.category))]) {
       const chip = make('button',name);
       chip.onclick = () => {category = name; filter();};
       nav.append(chip);

@@ -1,21 +1,28 @@
 import base64
 import json
 import sys
+from pathlib import Path
 from compose import compose_sticker
 from library import (
     BUILTIN,
+    BUILTIN_PACK_CLAUDE,
     CAPTION_MODES,
+    CLAUDE_BUILTIN,
     MAX_FONT,
     MAX_IMAGE,
     MAX_PACK,
     ROOT,
     VALID_CANVAS_MODES,
     VALID_SLOT_NAMES,
+    check_update,
     connect,
+    current_version,
     db_version,
+    delete_pack,
     export_pack,
     get_settings,
     import_pack,
+    list_packs,
     list_user_fonts,
     lookup,
     normalize_name,
@@ -91,6 +98,7 @@ TOOLS = [
                 "enum": list(VALID_CANVAS_MODES),
                 "description": "可选画布模式（cutout 透明抠图 / fullbleed 满幅画面）",
             },
+            "pack": {"type": "string", "description": "可选所属图包名，留空归入未分类图包"},
         },
     ),
     tool("delete_sticker", "按用户明确指定的完整名称删除一张个人收藏。内置表情受保护。", ["name"], ["name"]),
@@ -118,8 +126,20 @@ TOOLS = [
             },
         },
     ),
-    tool("export_pack", "把个人图库导出为可分享的 ZIP，返回本机路径。"),
-    tool("import_pack", "从用户指定的本机 ZIP 导入 agy-meme 图包。", ["path"], ["path"]),
+    tool(
+        "export_pack",
+        "把个人图库或指定图包导出为可分享的 ZIP，返回本机路径。",
+        properties={"pack": {"type": "string", "description": "可选图包名，留空导出全部自定义表情"}},
+    ),
+    tool(
+        "import_pack",
+        "从用户指定的本机 ZIP 导入 agy-meme 图包。",
+        required=["path"],
+        properties={
+            "path": {"type": "string"},
+            "pack": {"type": "string", "description": "可选覆盖导入图包名"},
+        },
+    ),
     tool("list_ui", "选择器列表", ["query", "version"], meta=ui_only),
     tool("thumbnail", "获取指定表情的预览", ["name"], ["name"], meta=ui_only),
     tool(
@@ -132,6 +152,7 @@ TOOLS = [
             "preview": {"type": "string"},
             "category": {"type": "string"},
             "keywords": {"type": "string"},
+            "pack": {"type": "string"},
             "slots": {
                 "type": "array",
                 "items": {"type": "string", "enum": list(VALID_SLOT_NAMES)},
@@ -141,14 +162,29 @@ TOOLS = [
         },
         meta=ui_only,
     ),
-    tool("import_upload", "导入文件选择器选定的图包", ["zip"], ["zip"], meta=ui_only),
+    tool(
+        "import_upload",
+        "导入文件选择器选定的图包",
+        required=["zip"],
+        properties={"zip": {"type": "string"}, "filename": {"type": "string"}, "pack": {"type": "string"}},
+        meta=ui_only,
+    ),
+    tool("delete_pack", "删除指定自定义图包内的全部表情", ["pack"], ["pack"], meta=ui_only),
+    tool(
+        "check_update",
+        "检查 GitHub 是否有新版本 Release",
+        properties={"force": {"type": "boolean"}},
+        meta=ui_only,
+    ),
     tool("get_settings", "读取嵌字档位与自定义字体设置", meta=ui_only),
     tool(
         "update_settings",
-        "更新嵌字档位或当前字体",
+        "更新嵌字档位、当前字体或图包开关",
         properties={
             "caption_mode": {"type": "string", "enum": list(CAPTION_MODES)},
             "custom_font": {"type": "string"},
+            "enable_claude_pack": {"type": "boolean"},
+            "disabled_packs": {"type": "array", "items": {"type": "string"}},
         },
         meta=ui_only,
     ),
@@ -219,6 +255,9 @@ def _handle_sticker(db, a):
     if norm in BUILTIN:
         matched = norm
         is_custom = False
+    elif norm in CLAUDE_BUILTIN and get_settings().get("enable_claude_pack"):
+        matched = norm
+        is_custom = False
     elif norm and db.execute("SELECT 1 FROM stickers WHERE name=?", (norm,)).fetchone():
         matched = norm
         is_custom = True
@@ -286,17 +325,17 @@ def invoke(name, a):
             req_ver = a.get("version")
             if not q and isinstance(req_ver, str) and req_ver == cur_ver:
                 return {"version": cur_ver, "unchanged": True}
-            all_rows = rows(db, include_layout=True)
+            all_rows = rows(db, include_layout=True, include_disabled=True)
             if q:
                 all_rows = _filter_rows(all_rows, q)
-            return {"version": cur_ver, "unchanged": False, "stickers": all_rows}
+            return {"version": cur_ver, "unchanged": False, "stickers": all_rows, "packs": list_packs(db)}
         if name == "get_sticker":
             return lookup(db, a["name"])
         if name == "thumbnail":
             return {"url": thumb(db, a["name"])}
         if name == "delete_sticker":
             sticker = normalize_name(a.get("name", ""))
-            if sticker in BUILTIN:
+            if sticker in BUILTIN or (sticker in CLAUDE_BUILTIN and not db.execute("SELECT 1 FROM stickers WHERE name=?", (sticker,)).fetchone()):
                 raise ValueError("这张是内置表情，不能删除")
             if not sticker:
                 raise ValueError("请指定要删除的自定义表情全名")
@@ -311,6 +350,7 @@ def invoke(name, a):
             slots = _parse_slots(a.get("slots"))
             color = (a.get("color") or "").strip() or None
             canvas_mode = (a.get("canvas_mode") or "").strip() or None
+            pack_name = (a.get("pack") or "").strip() or None
             with transaction(db):
                 added = save(
                     db,
@@ -322,6 +362,7 @@ def invoke(name, a):
                     slots=slots,
                     color=color,
                     canvas_mode=canvas_mode,
+                    pack=pack_name,
                 )
             return {"added": added, "name": normalize_name(a["name"])}
         if name == "update_layout":
@@ -342,19 +383,32 @@ def invoke(name, a):
                     canvas_mode=canvas_mode,
                 )
         if name == "export_pack":
-            return export_pack(db)
+            return export_pack(db, pack=(a.get("pack") or "").strip() or None)
         if name in ("import_pack", "import_upload"):
-            data = read_limited(a["path"], MAX_PACK) if name == "import_pack" else decode(a["zip"], MAX_PACK)
+            if name == "import_pack":
+                data = read_limited(a["path"], MAX_PACK)
+                fallback_pack = (a.get("pack") or "").strip() or Path(a["path"]).stem
+            else:
+                data = decode(a["zip"], MAX_PACK)
+                raw_fn = (a.get("filename") or "").strip()
+                fallback_pack = (a.get("pack") or "").strip() or (Path(raw_fn).stem if raw_fn else "")
             with transaction(db):
-                return import_pack(db, data)
+                return import_pack(db, data, pack_name=fallback_pack or None)
+        if name == "delete_pack":
+            with transaction(db):
+                return delete_pack(db, a.get("pack", ""))
+        if name == "check_update":
+            return check_update(force=bool(a.get("force")))
         if name == "get_settings":
-            return {**get_settings(), "fonts": list_user_fonts()}
+            return {**get_settings(), "fonts": list_user_fonts(), "version": current_version()}
         if name == "update_settings":
             updated = save_settings(
                 caption_mode=a.get("caption_mode"),
                 custom_font=a.get("custom_font"),
+                enable_claude_pack=a.get("enable_claude_pack"),
+                disabled_packs=a.get("disabled_packs"),
             )
-            return {**updated, "fonts": list_user_fonts()}
+            return {**updated, "fonts": list_user_fonts(), "version": current_version()}
         if name == "upload_font":
             raw = decode(a["font"], MAX_FONT)
             saved_font = save_user_font(a["filename"], raw)
@@ -379,7 +433,7 @@ def dispatch(req):
         return dict(
             protocolVersion=v if v in versions else versions[0],
             capabilities={"tools": {}, "resources": {}},
-            serverInfo={"name": "agy-meme", "version": "0.2.0"},
+            serverInfo={"name": "agy-meme", "version": current_version()},
         )
     if method == "ping":
         return {}
