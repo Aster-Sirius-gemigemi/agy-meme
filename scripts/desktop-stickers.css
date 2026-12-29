@@ -25,7 +25,7 @@
   & > .border div:has(> img) { width: fit-content !important; }
   & > .border img {
     display: block;
-    width: var(--agy-meme-ai-size, 136px) !important;
+    width: auto !important;
     height: auto !important;
     max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;
     max-height: var(--agy-meme-ai-size, 136px) !important;

@@ -18,12 +18,13 @@
   function applyStickerSize(v) {
     const size = clampSize(v);
     const userSize = Math.round(Math.min(112, Math.max(40, size * 0.4)));
-    document.documentElement.style.setProperty('--agy-meme-ai-size', size + 'px');
-    document.documentElement.style.setProperty('--agy-meme-user-size', userSize + 'px');
+    if (document.documentElement) {
+      document.documentElement.style.setProperty('--agy-meme-ai-size', size + 'px');
+      document.documentElement.style.setProperty('--agy-meme-user-size', userSize + 'px');
+    }
     try { localStorage.setItem(SIZE_KEY, String(size)); } catch {}
     return size;
   }
-  applyStickerSize(getStickerSize());
   let dismiss = null;
 
   function make(tag, text) {
@@ -215,6 +216,7 @@
     node.querySelectorAll(message).forEach(renderMessage);
   }
   function start() {
+    applyStickerSize(getStickerSize());
     scan(document.body);
     new MutationObserver(records => {
       const changed = new Set();
@@ -239,7 +241,7 @@
     if (document.getElementById('agy-meme-ai-images')) return;
     const style = document.createElement('style');
     style.id = 'agy-meme-ai-images';
-    style.textContent = "/* Antigravity 2.34 Markdown media cards. The alt marker survives blob URL resolution. */\n[class~=\"group/media\"]:has(> .border :is(\n  img[alt^=\"agy-meme · \"],\n  [data-carousel-media-src*=\"/agy-meme/assets/sticker/\" i],\n  [data-carousel-media-src*=\"/plugin_data/agy-meme/images/\" i],\n  [data-carousel-media-src*=\"/plugin_data/agy-meme/generated/\" i],\n  [data-carousel-media-src*=\"/agy-meme-data/images/\" i],\n  img[src*=\"/agy-meme/assets/sticker/\" i],\n  img[src*=\"/plugin_data/agy-meme/images/\" i],\n  img[src*=\"/plugin_data/agy-meme/generated/\" i]\n)) {\n  display: inline-block !important;\n  width: fit-content !important;\n  max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;\n  vertical-align: middle;\n  background: transparent !important;\n  & > .border {\n    width: fit-content !important;\n    border: 0 !important;\n    border-radius: 0 !important;\n    background: transparent !important;\n    padding: 0 !important;\n    box-shadow: none !important;\n  }\n  & > .border div:has(> img) { width: fit-content !important; }\n  & > .border img {\n    display: block;\n    width: var(--agy-meme-ai-size, 136px) !important;\n    height: auto !important;\n    max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;\n    max-height: var(--agy-meme-ai-size, 136px) !important;\n    object-fit: contain !important;\n  }\n  &:has(> .border img[alt^=\"agy-meme · \"]) > .italic { display: none; }\n}\n";
+    style.textContent = "/* Antigravity 2.34 Markdown media cards. The alt marker survives blob URL resolution. */\n[class~=\"group/media\"]:has(> .border :is(\n  img[alt^=\"agy-meme · \"],\n  [data-carousel-media-src*=\"/agy-meme/assets/sticker/\" i],\n  [data-carousel-media-src*=\"/plugin_data/agy-meme/images/\" i],\n  [data-carousel-media-src*=\"/plugin_data/agy-meme/generated/\" i],\n  [data-carousel-media-src*=\"/agy-meme-data/images/\" i],\n  img[src*=\"/agy-meme/assets/sticker/\" i],\n  img[src*=\"/plugin_data/agy-meme/images/\" i],\n  img[src*=\"/plugin_data/agy-meme/generated/\" i]\n)) {\n  display: inline-block !important;\n  width: fit-content !important;\n  max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;\n  vertical-align: middle;\n  background: transparent !important;\n  & > .border {\n    width: fit-content !important;\n    border: 0 !important;\n    border-radius: 0 !important;\n    background: transparent !important;\n    padding: 0 !important;\n    box-shadow: none !important;\n  }\n  & > .border div:has(> img) { width: fit-content !important; }\n  & > .border img {\n    display: block;\n    width: auto !important;\n    height: auto !important;\n    max-width: min(var(--agy-meme-ai-size, 136px), 100%) !important;\n    max-height: var(--agy-meme-ai-size, 136px) !important;\n    object-fit: contain !important;\n  }\n  &:has(> .border img[alt^=\"agy-meme · \"]) > .italic { display: none; }\n}\n";
     document.head.append(style);
   };
   if (document.head) mount(); else document.addEventListener('DOMContentLoaded',mount,{once:true});
