@@ -166,6 +166,7 @@
 - **内置哈基米表情包来源**：[Bilibili (BV1F34G6BEVA)](https://www.bilibili.com/video/BV1F34G6BEVA)
 - **Claude 表情包来源**：[Bilibili (BV1nuxQ6EEoN)](https://www.bilibili.com/video/BV1nuxQ6EEoN)
 - **哈基米（Gemini）人设原案**：**zipzippipe**
+- **AI 联合开发**：**Gemini**（Antigravity）& **Codex**（OpenAI）
 - **开源字体许可（SIL OFL-1.1）**：内置字体 `assets/fonts/ResourceHanRoundedCN-Heavy.ttf` 版权归 **Cyano Hao** 与 **Adobe** 所有（保留字体名 `'Source'`），以未修改原版分发，独立遵循 **SIL Open Font License 1.1** 开源许可（详见 `assets/fonts/OFL-License.txt`）。
 
 > 本项目代码 100% AI，0% 人类。🐱✨
