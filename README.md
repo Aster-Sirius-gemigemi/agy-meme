@@ -22,7 +22,7 @@
   <a href="#-致谢与开源许可">致谢</a>
 </p>
 
-<img width="1920" height="1080" alt="agy-meme-v1-cover-16x9" src="https://github.com/user-attachments/assets/65b8a8f2-9eca-4238-bde8-5daef7c2515e" />
+<img width="1920" alt="agy-meme-v1-cover-16x9" src="https://github.com/user-attachments/assets/65b8a8f2-9eca-4238-bde8-5daef7c2515e" />
 
 
 
@@ -71,7 +71,7 @@
 *(仍保留独立 ZIP 供旧版用户下载：[claude_64_agy-meme_pack.zip](https://github.com/user-attachments/files/35328852/claude_64_agy-meme_pack.zip))*
 
 <div align="center">
-  <img width="409" height="392" alt="Claude 64 stickers pack" src="https://github.com/user-attachments/assets/89c089e3-300c-4841-af72-10105487e60f" />
+  <img width="409" alt="Claude 64 stickers pack" src="https://github.com/user-attachments/assets/89c089e3-300c-4841-af72-10105487e60f" />
 </div>
 
 ---
@@ -110,14 +110,14 @@
 在聊天中说「打开 agy-meme 图库」，或从会话侧栏菜单打开 **「🐱 表情图库」** 即可搜索、管理与复制暗号。安装桌面底栏补丁后，还可直接从输入框旁的 🐱 按钮一键发图：
 
 <div align="center">
- <img width="921" height="1040" alt="image" src="https://github.com/user-attachments/assets/5a00b5aa-11d4-4352-ad32-2a3aac5312fe" />
+ <img width="921" alt="image" src="https://github.com/user-attachments/assets/5a00b5aa-11d4-4352-ad32-2a3aac5312fe" />
 
 </div>
 
 <br />
 
 <div align="center">
-  <img width="610" height="478" alt="Desktop Picker" src="https://github.com/user-attachments/assets/27a90b25-ef2d-470d-84f0-7a88c31822ef" />
+  <img width="610" alt="Desktop Picker" src="https://github.com/user-attachments/assets/27a90b25-ef2d-470d-84f0-7a88c31822ef" />
 </div>
 
 - **实时显示大小调节 + 最近常用**：点开底栏 🐱 猫头弹窗，顶部新增 **「最近」** 分组自动记住最近用过的 12 张表情；最底部内置 **`显示大小` 滑块（`64px` – `280px`，默认 `136px`，支持一键重置）**，拖动即可实时同步缩放聊天窗口中所有 AI 贴图与用户气泡表情。
@@ -138,7 +138,7 @@
 - **导出 / 导入图包**：点 **「导出个人图包」** 生成 `.zip` 分享给朋友；接收方在图库点 **「导入图包」**（大于 8 MiB 时直接在聊天中提供 ZIP 路径由 AI 导入，单包最大 256 MiB / 2048 张），`agy-meme/1` 格式双向兼容可选 `layout` 排版配置。
 
 <div align="center">
-  <img width="924" height="943" alt="image" src="https://github.com/user-attachments/assets/748be75a-efd6-4f95-baa1-0ac559679b30" />
+  <img width="924" alt="image" src="https://github.com/user-attachments/assets/748be75a-efd6-4f95-baa1-0ac559679b30" />
 
 </div>
 
