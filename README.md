@@ -11,7 +11,6 @@
   <img src="https://img.shields.io/badge/内置表情-64%20张哈基米-7b4dff?style=flat-square" alt="64 stickers" />
   <img src="https://img.shields.io/badge/已知表情消耗-0%20图片%20Token-10b981?style=flat-square" alt="0 image token" />
   <img src="https://img.shields.io/badge/平台支持-Windows%20%7C%20macOS%20%7C%20Linux-3b82f6?style=flat-square" alt="platforms" />
-  <img src="https://img.shields.io/badge/代码成分-100%25%20AI%20%2F%200%25%20人类-f59e0b?style=flat-square" alt="100% AI" />
 </p>
 
 <p>
