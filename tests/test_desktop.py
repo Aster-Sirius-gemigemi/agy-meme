@@ -73,6 +73,18 @@ class DesktopTests(unittest.TestCase):
         desktop.check_status()
         self.assertEqual(self.target.read_bytes(), self.original)
 
+    def test_upgrade_from_v1_reader_patch(self):
+        v1_block = b"\n// AGY_MEME_COLLECTION_READER_V1\n;(() => {\n  const x = 1;\n})();\n"
+        base_main = b'require("electron");'
+        patched_v1 = base_main + v1_block
+        upgraded = desktop.managed_main(patched_v1, installing=True)
+        self.assertNotIn(b"// AGY_MEME_COLLECTION_READER_V1", upgraded)
+        self.assertIn(desktop.READER_V2_BEGIN, upgraded)
+        self.assertIn(desktop.READER_V2_END, upgraded)
+        self.assertEqual(desktop.managed_main(upgraded, installing=True), upgraded)
+        self.assertEqual(desktop.managed_main(upgraded, installing=False), base_main)
+        self.assertEqual(desktop.managed_main(patched_v1, installing=False), base_main)
+
     def test_update_detection_and_manual_repair(self):
         self.run_action("install")
         with mock.patch.object(desktop,"verify_ui",side_effect=AssertionError): desktop.check_status()

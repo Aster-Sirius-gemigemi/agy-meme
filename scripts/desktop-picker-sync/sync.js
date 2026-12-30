@@ -14,18 +14,27 @@
   }
   function syncCatalog() {
     if (reading) return reading;
-    reading=collection(null).then(rows=>{
-      if (!Array.isArray(rows)) return;
-      const key=JSON.stringify(rows);
+    reading=collection(null).then(payload=>{
+      const rows=Array.isArray(payload)?payload:(Array.isArray(payload?.rows)?payload.rows:null);
+      if (!rows) return;
+      const disabledPacks=Array.isArray(payload?.disabledPacks)?payload.disabledPacks:[];
+      const key=JSON.stringify({rows,disabledPacks});
       if(key===catalogKey)return;
       catalogKey=key;
+      const disabledSet=new Set(disabledPacks);
       const previous=new Map(byName);
       stickers.length=0;byName.clear();
-      for(const s of bundled){stickers.push(s);byName.set(s.name,s);}
+      const hideBuiltin=disabledSet.has('内置 · 哈基米');
+      for(const s of bundled){
+        byName.set(s.name,s);
+        if(!hideBuiltin)stickers.push(s);
+      }
       for(const row of rows){
         if(byName.has(row.name))continue;
         const s={...row,emoji:'',dataUri:previous.get(row.name)?.dataUri};
-        stickers.push(s);byName.set(s.name,s);
+        byName.set(s.name,s);
+        const packName=(typeof row.pack==='string'&&row.pack.trim())?row.pack.trim():'未分类图包';
+        if(!disabledSet.has(packName))stickers.push(s);
       }
       refreshOpenPicker?.();
       document.querySelectorAll(message).forEach(renderMessage);
