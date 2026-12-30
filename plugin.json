@@ -1,7 +1,7 @@
 {
   "name": "agy-meme",
   "displayName": "agy-meme",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "哈基米双向表情图库，支持动态贴纸嵌字、多位置排版与个人图包导入导出。",
   "logo": "logo.png"
 }

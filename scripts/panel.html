@@ -293,7 +293,7 @@ function renderPackBar(){
     b.type='button';b.className='pack-chip'+(enabled?'':' disabled');
     b.textContent=label;
     b.setAttribute('aria-pressed',selectedPack===val?'true':'false');
-    b.onclick=()=>{selectedPack=val;renderPackBar();draw();};
+    b.onclick=()=>{selectedPack=val;renderPackBar();renderCategoryOptions();draw();};
     box.append(b);
   };
   makeChip('全部图包','',true);
@@ -312,6 +312,16 @@ function renderPackBar(){
     delBtn.hidden=!!cur.builtin;
     byId('exportBtn').textContent=cur.builtin?'导出全部自定义':'导出「'+cur.name+'」';
   }
+}
+function renderCategoryOptions(){
+  const select=byId('category'),cur=select.value;
+  const enabledPacks=new Set(packs.filter(p=>p.enabled).map(p=>p.name));
+  const visible=all.filter(s=>{
+    if(selectedPack)return s.pack===selectedPack;
+    return !packs.length||enabledPacks.has(s.pack);
+  });
+  select.replaceChildren(new Option('全部分类',''),...Array.from(new Set(visible.map(s=>s.category)),s=>new Option(s,s)));
+  select.value=[...select.options].some(o=>o.value===cur)?cur:'';
 }
 async function draw(){
   const turn=++generation,q=byId('query').value.trim().toLowerCase(),cat=byId('category').value;
@@ -361,9 +371,7 @@ async function refresh(onlyChanged=false){
   packs=Array.isArray(res.packs)?res.packs:[];
   if(selectedPack&&!packs.some(p=>p.name===selectedPack))selectedPack='';
   renderPackBar();
-  const select=byId('category'),cur=select.value;
-  select.replaceChildren(new Option('全部分类',''),...Array.from(new Set(all.map(s=>s.category)),s=>new Option(s,s)));
-  select.value=[...select.options].some(o=>o.value===cur)?cur:'';
+  renderCategoryOptions();
   await draw();
 }
 byId('cancelRemove').onclick=closeRemoval;
@@ -636,7 +644,7 @@ byId('fontFile').onchange=handle(async e=>{
   statusBox.textContent='已导入并启用字体：'+(s.custom_font||f.name).replace(/\.[^.]+$/,'');
 });
 handle(async()=>{
-  await request('ui/initialize',{appInfo:{name:'agy-meme',version:'1.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
+  await request('ui/initialize',{appInfo:{name:'agy-meme',version:'1.0.1'},appCapabilities:{},protocolVersion:'2026-01-26'});
   parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');
   await Promise.all([refresh(),loadSettings()]);
   runUpdateCheck(false).catch(()=>{});

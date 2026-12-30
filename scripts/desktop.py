@@ -92,14 +92,38 @@ def managed_preload(old, installing):
     template=(root/"desktop-base/stickers.js").read_text("utf-8")
     return left+base.begin+sync.renderer(template).encode()+base.end+right
 
+READER_V1_MARKER = b"// AGY_MEME_COLLECTION_READER_V1"
+READER_V2_BEGIN = b"// AGY_MEME_COLLECTION_READER_V2"
+READER_V2_END = b"// END_AGY_MEME_COLLECTION_READER"
+READER_V1_PATTERN = re.compile(rb"\r?\n?// AGY_MEME_COLLECTION_READER_V1\r?\n;?\(\(\) => \{[\s\S]*?\}\)\(\);\r?\n?")
+
 def managed_main(old, installing):
-    reader=(root/"desktop-picker-sync/reader.js").read_bytes()
+    reader=(root/"desktop-picker-sync/reader.js").read_bytes().strip(b"\r\n")
     block=b"\n"+reader+b"\n"
-    if b"// AGY_MEME_COLLECTION_READER_V1" in old:
-        if old.count(block)!=1 or old.count(b"// AGY_MEME_COLLECTION_READER_V1")!=1:
+    cleaned=old
+    if READER_V2_BEGIN in cleaned or READER_V2_END in cleaned:
+        if cleaned.count(READER_V2_BEGIN)!=1 or cleaned.count(READER_V2_END)!=1:
+            raise ValueError("收藏库读取补丁标记不完整或重复")
+        left, _, tail = cleaned.partition(READER_V2_BEGIN)
+        _, match, right = tail.partition(READER_V2_END)
+        if not match:
+            raise ValueError("无法识别收藏库读取补丁内容")
+        if left.endswith(b"\r\n"):
+            left = left[:-2]
+        elif left.endswith(b"\n"):
+            left = left[:-1]
+        if right.startswith(b"\r\n"):
+            right = right[2:]
+        elif right.startswith(b"\n"):
+            right = right[1:]
+        cleaned = left + right
+    if READER_V1_MARKER in cleaned:
+        matches = list(READER_V1_PATTERN.finditer(cleaned))
+        if len(matches)!=1 or cleaned.count(READER_V1_MARKER)!=1:
             raise ValueError("收藏库读取补丁内容有冲突")
-        return old if installing else old.replace(block,b"",1)
-    return old+block if installing else old
+        m = matches[0]
+        cleaned = cleaned[:m.start()] + cleaned[m.end():]
+    return cleaned+block if installing else cleaned
 
 def entries(files):
     for entry in files.values():
@@ -281,7 +305,7 @@ def load_state():
 
 def has_patch(target):
     with target.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
-        return data.find(base.begin) >= 0 and data.find(b"// AGY_MEME_COLLECTION_READER_V1") >= 0
+        return data.find(base.begin) >= 0 and data.find(READER_V2_BEGIN) >= 0
 
 
 def is_readonly_mount(target):
