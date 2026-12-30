@@ -22,7 +22,11 @@
   <a href="#-致谢与开源许可">致谢</a>
 </p>
 
-<img width="1920" alt="agy-meme-v1-cover-16x9" src="https://github.com/user-attachments/assets/65b8a8f2-9eca-4238-bde8-5daef7c2515e" />
+
+
+https://github.com/user-attachments/assets/04e832f7-7433-4ce9-8e87-e927c70d1176
+
+
 
 
 
