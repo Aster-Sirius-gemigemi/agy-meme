@@ -6,6 +6,7 @@
 
 **为 Antigravity 打造的独立省 Token 表情图库插件**  
 内置 64 张哈基米表情 · 0 图片 Token 暗号驱动 · 三档动态嵌字与自定义字体 · 实时大小调节
+注意：从 AGY Market 安装的：装完还要手动运行一次 install.bat 和 install-desktop.bat，底栏才会有 🐱
 
 <p>
   <img src="https://img.shields.io/badge/内置表情-64%20张哈基米-7b4dff?style=flat-square" alt="64 stickers" />
